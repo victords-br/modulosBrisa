@@ -521,9 +521,28 @@ let idLancamentoEdicao = null;
         tbody.innerHTML = '';
 
         if (!error && data) {
+            const chaveDataLinha = item => `${item.data_op}:${item.linha_id}`;
+            const gruposComGradeNova = new Set(
+                data.filter(item => item.horario_operacao_id).map(chaveDataLinha)
+            );
+            const lancamentosVisiveis = data.filter(item =>
+                item.horario_operacao_id || !gruposComGradeNova.has(chaveDataLinha(item))
+            );
+            const antigosOcultos = data.length - lancamentosVisiveis.length;
+
+            if (antigosOcultos > 0) {
+                const aviso = document.createElement('tr');
+                aviso.innerHTML = `<td colspan="${operacional ? 5 : 12}">
+                    <div class="alert alert-info mb-2 py-2">
+                        ${antigosOcultos} lançamento(s) antigo(s) da escala foram omitidos dos totais porque já existe a grade operacional para a mesma data e linha. O histórico antigo continua preservado.
+                    </div>
+                </td>`;
+                tbody.appendChild(aviso);
+            }
+
             const grupos = new Map();
-            data.forEach(item => {
-                const chave = `${item.data_op}:${item.linha_id}`;
+            lancamentosVisiveis.forEach(item => {
+                const chave = chaveDataLinha(item);
                 if (!grupos.has(chave)) grupos.set(chave, []);
                 grupos.get(chave).push(item);
             });

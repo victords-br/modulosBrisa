@@ -15,7 +15,8 @@
 -- Regra de tipo de dia: Seg a Sex = Úteis (1) | Sábado = Sábado (2) | Domingo = Domingo (3).
 -- A grade deste momento possui apenas o tipo 1 (Úteis); os demais ficam prontos para carga futura.
 --
--- Execute depois de financeiro_motorista_pagantes.sql. Rode este script uma única vez.
+-- Execute depois de financeiro_motorista_pagantes.sql. O script é idempotente e pode ser
+-- reexecutado para reaplicar as funções e os índices; não é necessário reimportar o CSV.
 
 -- 1) Tipos de dia ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS public.tipos_dia (
@@ -67,8 +68,10 @@ GRANT SELECT ON public.tipos_dia, public.horarios_operacao TO authenticated;
 ALTER TABLE public.lancamentos
     ADD COLUMN IF NOT EXISTS horario_operacao_id bigint REFERENCES public.horarios_operacao(id);
 
-CREATE UNIQUE INDEX IF NOT EXISTS lancamentos_horario_operacao_unique
-    ON public.lancamentos (horario_operacao_id)
+-- O mesmo trecho da grade se repete em várias datas; a unicidade precisa incluir o dia.
+DROP INDEX IF EXISTS public.lancamentos_horario_operacao_unique;
+CREATE UNIQUE INDEX IF NOT EXISTS lancamentos_data_horario_operacao_unique
+    ON public.lancamentos (data_op, horario_operacao_id)
     WHERE horario_operacao_id IS NOT NULL;
 
 -- 4) Regra de tipo de dia --------------------------------------------------------------------
@@ -216,7 +219,7 @@ BEGIN
             v_quantidade_vt * v_tarifas.valor_vt,
             v_quantidade_comum, v_quantidade_escolar, v_quantidade_pagantes, v_quantidade_vt, v_km_rodado
         )
-        ON CONFLICT (horario_operacao_id) WHERE horario_operacao_id IS NOT NULL
+        ON CONFLICT (data_op, horario_operacao_id) WHERE horario_operacao_id IS NOT NULL
         DO UPDATE SET
             data_op = EXCLUDED.data_op,
             linha_id = EXCLUDED.linha_id,
