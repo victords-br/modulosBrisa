@@ -72,13 +72,18 @@
                             <div class="col-md-4"><label class="form-label">Escolar</label><input class="form-control" type="number" id="vEscolar" step="0.01" value="0"></div>
                             <div class="col-md-4"><label class="form-label">VT</label><input class="form-control" type="number" id="vVt" step="0.01" value="0"></div>
                         </div>
-                        <div class="row mb-3" id="camposGratuidade">
-                            <div class="col-md-2"><label class="form-label small">IDOSO</label><input class="form-control" type="number" id="vIdoso" step="1" min="0" value="0"></div>
-                            <div class="col-md-2"><label class="form-label small">PNE</label><input class="form-control" type="number" id="vPne" step="1" min="0" value="0"></div>
-                            <div class="col-md-2"><label class="form-label small">PNE AC</label><input class="form-control" type="number" id="vPneAc" step="1" min="0" value="0"></div>
-                            <div class="col-md-2"><label class="form-label small">POLÍCIA</label><input class="form-control" type="number" id="vPolicia" step="1" min="0" value="0"></div>
-                            <div class="col-md-2"><label class="form-label small">CORREIO</label><input class="form-control" type="number" id="vCorreio" step="1" min="0" value="0"></div>
-                            <div class="col-md-2"><label class="form-label small">FUNC</label><input class="form-control" type="number" id="vFunc" step="1" min="0" value="0"></div>
+                        <div id="camposGratuidade">
+                            <div class="row mb-3">
+                                <div class="col-md-3"><label class="form-label">Gratuidade</label><input class="form-control" type="number" id="vGratuidadeTotal" step="1" min="0" value="0"></div>
+                            </div>
+                            <div class="row mb-3" id="gratuidadeCategorias" style="display:none;">
+                                <div class="col-md-2"><label class="form-label small">IDOSO</label><input class="form-control" type="number" id="vIdoso" step="1" min="0" value="0"></div>
+                                <div class="col-md-2"><label class="form-label small">PNE</label><input class="form-control" type="number" id="vPne" step="1" min="0" value="0"></div>
+                                <div class="col-md-2"><label class="form-label small">PNE AC</label><input class="form-control" type="number" id="vPneAc" step="1" min="0" value="0"></div>
+                                <div class="col-md-2"><label class="form-label small">POLÍCIA</label><input class="form-control" type="number" id="vPolicia" step="1" min="0" value="0"></div>
+                                <div class="col-md-2"><label class="form-label small">CORREIO</label><input class="form-control" type="number" id="vCorreio" step="1" min="0" value="0"></div>
+                                <div class="col-md-2"><label class="form-label small">FUNC</label><input class="form-control" type="number" id="vFunc" step="1" min="0" value="0"></div>
+                            </div>
                         </div>
                         <div class="row mb-4">
                             <div class="col-md-6"><label class="fw-bold form-label">KM Rodado</label><input class="form-control" type="number" id="kmRodado" required="" step="0.01" value="0"></div>
@@ -102,6 +107,7 @@
                                     <th>Escolar</th>
                                     <th>VT</th>
                                     <th>Gratuidade</th>
+                                    <th>Total Passageiro</th>
                                     <th>KM</th>
                                     <th>Total R$</th>
                                     <th>R$ / km</th>

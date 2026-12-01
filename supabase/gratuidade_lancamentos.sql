@@ -26,6 +26,34 @@ ALTER TABLE public.lancamentos
             qtd_idoso + qtd_pne + qtd_pne_ac + qtd_policia + qtd_correio + qtd_func
         ) STORED;
 
+-- 2.1) Gratuidade em valor único (uso atual) ------------------------------------------------
+-- Enquanto o detalhamento por categoria está desativado na interface, o TOTAL da gratuidade
+-- é digitado diretamente e guardado aqui. As colunas por categoria acima continuam existindo
+-- (serão usadas futuramente).
+ALTER TABLE public.lancamentos
+    ADD COLUMN IF NOT EXISTS gratuidade_total integer NOT NULL DEFAULT 0;
+
+-- 2.2) Total de passageiros = motorista + comum + escolar + VT + gratuidade -----------------
+ALTER TABLE public.lancamentos
+    ADD COLUMN IF NOT EXISTS total_passageiros integer
+        GENERATED ALWAYS AS (
+            quantidade_motorista + quantidade_comum + quantidade_escolar
+            + quantidade_vt + gratuidade_total
+        ) STORED;
+
+-- Atualiza a expressão caso a coluna já tenha sido criada por uma versão anterior deste script.
+ALTER TABLE public.lancamentos
+    ALTER COLUMN total_passageiros SET EXPRESSION AS (
+        quantidade_motorista + quantidade_comum + quantidade_escolar
+        + quantidade_vt + gratuidade_total
+    );
+
+-- 2.3) Migra o total já lançado por categoria para o novo campo único (sem perder histórico).
+UPDATE public.lancamentos
+SET gratuidade_total = total_gratuidade
+WHERE gratuidade_total = 0
+  AND total_gratuidade > 0;
+
 -- 3) Gravação por viagem (grade operacional) com gratuidade ---------------------------------
 CREATE OR REPLACE FUNCTION public.salvar_lancamentos_por_viagem(
     p_data_op date,
@@ -61,6 +89,7 @@ DECLARE
     v_qtd_policia integer;
     v_qtd_correio integer;
     v_qtd_func integer;
+    v_gratuidade_total integer;
     v_total integer := 0;
 BEGIN
     IF coalesce(v_setor, '') NOT IN ('Administração', 'Financeiro', 'TI') THEN
@@ -110,6 +139,7 @@ BEGIN
         v_qtd_policia := coalesce(nullif(v_viagem->>'qtd_policia', '')::integer, 0);
         v_qtd_correio := coalesce(nullif(v_viagem->>'qtd_correio', '')::integer, 0);
         v_qtd_func := coalesce(nullif(v_viagem->>'qtd_func', '')::integer, 0);
+        v_gratuidade_total := coalesce(nullif(v_viagem->>'gratuidade_total', '')::integer, 0);
 
         v_valor_garagem := v_quantidade_motorista * v_tarifas.valor_pagantes;
 
@@ -121,7 +151,8 @@ BEGIN
            OR v_quantidade_comum < 0 OR v_quantidade_escolar < 0
            OR v_quantidade_pagantes < 0 OR v_quantidade_vt < 0
            OR v_qtd_idoso < 0 OR v_qtd_pne < 0 OR v_qtd_pne_ac < 0
-           OR v_qtd_policia < 0 OR v_qtd_correio < 0 OR v_qtd_func < 0 THEN
+           OR v_qtd_policia < 0 OR v_qtd_correio < 0 OR v_qtd_func < 0
+           OR v_gratuidade_total < 0 THEN
             RAISE EXCEPTION 'Valores, quilometragem e quantidades não podem ser negativos.' USING ERRCODE = '22023';
         END IF;
 
@@ -129,7 +160,8 @@ BEGIN
             user_id, setor_id, data_op, linha_id, horario_operacao_id, hora_inicio, hora_fim,
             valor_garagem, quantidade_motorista, valor_city, valor_excesso, comum, escolar, pagantes, vt,
             quantidade_comum, quantidade_escolar, quantidade_pagantes, quantidade_vt, km_rodado,
-            qtd_idoso, qtd_pne, qtd_pne_ac, qtd_policia, qtd_correio, qtd_func
+            qtd_idoso, qtd_pne, qtd_pne_ac, qtd_policia, qtd_correio, qtd_func,
+            gratuidade_total
         ) VALUES (
             auth.uid(), public.current_user_sector_id(), p_data_op, p_linha_id, v_horario_operacao_id,
             v_hora_inicio, v_hora_fim, v_valor_garagem, v_quantidade_motorista, v_valor_city, v_valor_excesso,
@@ -138,7 +170,8 @@ BEGIN
             v_quantidade_pagantes * v_tarifas.valor_pagantes,
             v_quantidade_vt * v_tarifas.valor_vt,
             v_quantidade_comum, v_quantidade_escolar, v_quantidade_pagantes, v_quantidade_vt, v_km_rodado,
-            v_qtd_idoso, v_qtd_pne, v_qtd_pne_ac, v_qtd_policia, v_qtd_correio, v_qtd_func
+            v_qtd_idoso, v_qtd_pne, v_qtd_pne_ac, v_qtd_policia, v_qtd_correio, v_qtd_func,
+            v_gratuidade_total
         )
         ON CONFLICT (data_op, horario_operacao_id) WHERE horario_operacao_id IS NOT NULL
         DO UPDATE SET
@@ -163,6 +196,7 @@ BEGIN
             qtd_policia = EXCLUDED.qtd_policia,
             qtd_correio = EXCLUDED.qtd_correio,
             qtd_func = EXCLUDED.qtd_func,
+            gratuidade_total = EXCLUDED.gratuidade_total,
             hora_inicio = EXCLUDED.hora_inicio,
             hora_fim = EXCLUDED.hora_fim;
 
@@ -193,6 +227,7 @@ DECLARE
     v_qtd_policia integer := coalesce(nullif(p_dados->>'qtd_policia', '')::integer, 0);
     v_qtd_correio integer := coalesce(nullif(p_dados->>'qtd_correio', '')::integer, 0);
     v_qtd_func integer := coalesce(nullif(p_dados->>'qtd_func', '')::integer, 0);
+    v_gratuidade_total integer := coalesce(nullif(p_dados->>'gratuidade_total', '')::integer, 0);
     v_tarifa_pagantes numeric;
     v_valor_garagem numeric;
     v_valor_city numeric := coalesce(nullif(p_dados->>'comum', '')::numeric, 0)
@@ -205,7 +240,8 @@ BEGIN
 
     IF v_quantidade_motorista < 0 OR v_valor_excesso < 0 OR v_km_rodado < 0
        OR v_qtd_idoso < 0 OR v_qtd_pne < 0 OR v_qtd_pne_ac < 0
-       OR v_qtd_policia < 0 OR v_qtd_correio < 0 OR v_qtd_func < 0 THEN
+       OR v_qtd_policia < 0 OR v_qtd_correio < 0 OR v_qtd_func < 0
+       OR v_gratuidade_total < 0 THEN
         RAISE EXCEPTION 'Quantidades e valores não podem ser negativos.' USING ERRCODE = '22023';
     END IF;
 
@@ -223,7 +259,8 @@ BEGIN
         INSERT INTO public.lancamentos (
             user_id, setor_id, data_op, linha_id, valor_garagem, quantidade_motorista, valor_city,
             valor_excesso, comum, escolar, pagantes, vt, km_rodado,
-            qtd_idoso, qtd_pne, qtd_pne_ac, qtd_policia, qtd_correio, qtd_func
+            qtd_idoso, qtd_pne, qtd_pne_ac, qtd_policia, qtd_correio, qtd_func,
+            gratuidade_total
         ) VALUES (
             auth.uid(), public.current_user_sector_id(),
             (p_dados->>'data_op')::date, v_linha_id,
@@ -235,7 +272,8 @@ BEGIN
             coalesce(nullif(p_dados->>'pagantes', '')::numeric, 0),
             coalesce(nullif(p_dados->>'vt', '')::numeric, 0),
             v_km_rodado,
-            v_qtd_idoso, v_qtd_pne, v_qtd_pne_ac, v_qtd_policia, v_qtd_correio, v_qtd_func
+            v_qtd_idoso, v_qtd_pne, v_qtd_pne_ac, v_qtd_policia, v_qtd_correio, v_qtd_func,
+            v_gratuidade_total
         ) RETURNING id INTO v_lancamento_id;
 
         RETURN v_lancamento_id;
@@ -269,7 +307,8 @@ BEGIN
             qtd_pne_ac = v_qtd_pne_ac,
             qtd_policia = v_qtd_policia,
             qtd_correio = v_qtd_correio,
-            qtd_func = v_qtd_func
+            qtd_func = v_qtd_func,
+            gratuidade_total = v_gratuidade_total
         WHERE id = p_lancamento_id;
     END IF;
 
