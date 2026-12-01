@@ -48,3 +48,16 @@ window.requireModuleAccess = async function(moduleName) {
 
     return context;
 };
+
+// Alternância da sidebar (expandir/recolher) — compartilhada por todas as telas
+(function () {
+    const btn = document.getElementById('btnAlternarSidebar');
+    if (!btn) return;
+    if (localStorage.getItem('sidebarRecolhida') === 'true') {
+        document.body.classList.add('sidebar-recolhida');
+    }
+    btn.addEventListener('click', function () {
+        document.body.classList.toggle('sidebar-recolhida');
+        localStorage.setItem('sidebarRecolhida', document.body.classList.contains('sidebar-recolhida'));
+    });
+})();

@@ -16,6 +16,15 @@ let idLancamentoEdicao = null;
 
     const NOMES_TIPO_DIA = { 1: 'Úteis', 2: 'Sábado', 3: 'Domingo' };
     const TIPOS_DIA_POR_DIA_SEMANA = { 0: 3, 6: 2 };
+    const ROTULOS_GRATUIDADE = [
+        { campo: 'qtd_idoso', rotulo: 'IDOSO', idFormulario: 'vIdoso' },
+        { campo: 'qtd_pne', rotulo: 'PNE', idFormulario: 'vPne' },
+        { campo: 'qtd_pne_ac', rotulo: 'PNE AC', idFormulario: 'vPneAc' },
+        { campo: 'qtd_policia', rotulo: 'POLÍCIA', idFormulario: 'vPolicia' },
+        { campo: 'qtd_correio', rotulo: 'CORREIO', idFormulario: 'vCorreio' },
+        { campo: 'qtd_func', rotulo: 'FUNC', idFormulario: 'vFunc' }
+    ];
+    const CAMPOS_GRATUIDADE = ROTULOS_GRATUIDADE.map(item => item.campo);
 
     function tipoDiaPorData(dataIso) {
         const diaSemana = new Date(`${dataIso}T00:00:00`).getDay();
@@ -109,8 +118,15 @@ let idLancamentoEdicao = null;
     }
 
     function calcularValoresViagem(linhaViagem) {
-        return Object.fromEntries([...linhaViagem.querySelectorAll('[data-campo]')]
-            .map(campo => [campo.dataset.campo, Number(campo.value || 0)]));
+        const detalhe = document.querySelector(`#listaViagens tr[data-detalhe-de="${linhaViagem.dataset.horarioOperacaoId}"]`);
+        const escopo = detalhe ? [linhaViagem, detalhe] : [linhaViagem];
+        const valores = {};
+        escopo.forEach(elemento => {
+            [...elemento.querySelectorAll('[data-campo]')].forEach(campo => {
+                valores[campo.dataset.campo] = Number(campo.value || 0);
+            });
+        });
+        return valores;
     }
 
     function mostrarEdicaoEscalaAntiga(lancamentoSelecionado) {
@@ -130,14 +146,18 @@ let idLancamentoEdicao = null;
 
         const entrada = (campo, valor, hora) => `<input class="form-control form-control-sm" type="number" step="0.01" data-campo="${campo}" value="${Number(valor || 0)}" aria-label="${campo} do horário ${escaparHtml(hora)}">`;
         const quantidade = (campo, valor, hora) => `<input class="form-control form-control-sm" type="number" min="0" step="1" data-campo="${campo}" value="${Number(valor || 0)}" aria-label="${campo} do horário ${escaparHtml(hora)}">`;
+        const grat = (campo, valor, hora) => `<input class="form-control form-control-sm" type="number" min="0" step="1" style="width:5.5rem" data-campo="${campo}" value="${Number(valor || 0)}" aria-label="${campo} do horário ${escaparHtml(hora)}">`;
 
         modoEdicaoEscalaAntiga = true;
         lista.innerHTML = `<div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0">
             <thead class="table-light"><tr>
                 <th>Horário original da escala</th><th>Motorista (qtd.)</th><th>Excesso (R$)</th>
-                <th>Comum (R$)</th><th>Escolar (R$)</th><th>VT (R$)</th><th>KM</th>
+                <th>Comum (R$)</th><th>Escolar (R$)</th><th>VT (R$)</th><th>Gratuidade (qtd.)</th><th>KM</th>
             </tr></thead><tbody>${registros.map(lancamento => {
                 const hora = `${formatarHoraLancamento(lancamento.hora_inicio)} - ${formatarHoraLancamento(lancamento.hora_fim)}`;
+                const camposGratuidade = ROTULOS_GRATUIDADE.map(({ campo, rotulo }) =>
+                    `<div class="me-2 mb-1"><label class="form-label small mb-0 d-block">${rotulo}</label>${grat(campo, lancamento[campo], hora)}</div>`
+                ).join('');
                 return `<tr data-lancamento-antigo-id="${escaparHtml(lancamento.id)}">
                     <td class="text-nowrap">${escaparHtml(hora)}</td>
                     <td>${quantidade('quantidade_motorista', lancamento.quantidade_motorista, hora)}</td>
@@ -145,9 +165,34 @@ let idLancamentoEdicao = null;
                     <td>${entrada('comum', lancamento.comum, hora)}</td>
                     <td>${entrada('escolar', lancamento.escolar, hora)}</td>
                     <td>${entrada('vt', lancamento.vt, hora)}</td>
+                    <td><div class="d-flex flex-wrap align-items-center">${camposGratuidade}
+                        <div class="mb-1"><label class="form-label small mb-0 d-block">TOTAL</label><span class="badge text-bg-primary" data-gratuidade-antigo-total>0</span></div>
+                    </div></td>
                     <td>${entrada('km_rodado', lancamento.km_rodado, hora)}</td>
                 </tr>`;
             }).join('')}</tbody></table></div>`;
+        [...lista.querySelectorAll('tr[data-lancamento-antigo-id]')].forEach(linha => {
+            const total = CAMPOS_GRATUIDADE.reduce((soma, campo) => {
+                const campoInput = linha.querySelector(`[data-campo="${campo}"]`);
+                return soma + Number(campoInput ? campoInput.value : 0);
+            }, 0);
+            const badge = linha.querySelector('[data-gratuidade-antigo-total]');
+            if (badge) badge.textContent = total;
+        });
+        if (!lista.dataset.gratuidadeAntigaAcoes) {
+            lista.addEventListener('input', event => {
+                if (!CAMPOS_GRATUIDADE.includes(event.target.dataset.campo)) return;
+                const linha = event.target.closest('tr[data-lancamento-antigo-id]');
+                if (!linha) return;
+                const total = CAMPOS_GRATUIDADE.reduce((soma, campo) => {
+                    const campoInput = linha.querySelector(`[data-campo="${campo}"]`);
+                    return soma + Number(campoInput ? campoInput.value : 0);
+                }, 0);
+                const badge = linha.querySelector('[data-gratuidade-antigo-total]');
+                if (badge) badge.textContent = total;
+            });
+            lista.dataset.gratuidadeAntigaAcoes = 'true';
+        }
         camposLegado.style.display = 'none';
         document.getElementById('kmRodado').required = false;
         document.getElementById('btnSalvarLancamento').textContent = 'Atualizar Lançamento';
@@ -173,6 +218,12 @@ let idLancamentoEdicao = null;
         resumo.innerHTML = `Total do trecho: <strong>R$ ${total.toFixed(2)}</strong>`
             + ` &middot; KM: ${km.toFixed(2)}`
             + ` &middot; <span class="${cor}">R$ / km: <strong>R$ ${rsPorKm.toFixed(2)}</strong></span>`;
+
+        const totalGratuidade = CAMPOS_GRATUIDADE.reduce((soma, campo) => soma + Number(valores[campo] || 0), 0);
+        const totalTrecho = linhaViagem.querySelector('[data-gratuidade-total]');
+        if (totalTrecho) totalTrecho.textContent = totalGratuidade;
+        const totalDetalhe = detalhe.querySelector('[data-gratuidade-detalhe-total]');
+        if (totalDetalhe) totalDetalhe.textContent = totalGratuidade;
     }
 
     async function carregarViagensLancamento() {
@@ -258,18 +309,23 @@ let idLancamentoEdicao = null;
         if (status) status.textContent = `${trechosLancamento.length} ${trechosLancamento.length === 1 ? 'trecho carregado' : 'trechos carregados'} da grade (${nomeTipoDia}). Clique no trecho para ver o R$ / km.`;
         lista.innerHTML = `<div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0">
             <thead class="table-light"><tr>
-                <th>Bloco</th><th>Sentido</th><th>Saída - Chegada</th><th>Rota</th>
+                <th>Carro</th><th>Sentido</th><th>Saída - Chegada</th><th>Rota</th>
                 <th>Motorista (qtd.)</th><th>Excesso (R$)</th>
-                <th>Comum (qtd.)</th><th>Escolar (qtd.)</th><th>VT (qtd.)</th><th>KM</th>
+                <th>Comum (qtd.)</th><th>Escolar (qtd.)</th><th>VT (qtd.)</th>
+                <th>Gratuidade (qtd.)</th><th>KM</th>
             </tr></thead><tbody>${trechosLancamento.map(trecho => {
                 const id = String(trecho.id);
                 const lancamento = lancamentosPorTrecho.get(id) || {};
                 const kmValor = lancamento.km_rodado != null ? lancamento.km_rodado : trecho.distancia_km;
                 const entrada = (campo, valor) => `<input class="form-control form-control-sm" type="number" min="0" step="0.01" data-campo="${campo}" value="${Number(valor || 0)}" aria-label="${campo} do trecho ${formatarHoraLancamento(trecho.horario_saida)}">`;
                 const quantidade = (campo, valor) => `<input class="form-control form-control-sm" type="number" min="0" step="1" data-campo="${campo}" value="${Number(valor || 0)}" aria-label="${campo} do trecho ${formatarHoraLancamento(trecho.horario_saida)}">`;
+                const gratInput = (campo, valor) => `<input class="form-control form-control-sm" type="number" min="0" step="1" style="width:5.5rem" data-campo="${campo}" value="${Number(valor || 0)}" aria-label="${campo} do trecho ${formatarHoraLancamento(trecho.horario_saida)}">`;
                 const sentido = trecho.ida_volta === 'IDA' ? 'primary' : 'secondary';
-                return `<tr class="trecho-linha" role="button" style="cursor:pointer" title="Clique para ver o R$ / km" data-horario-operacao-id="${escaparHtml(id)}" data-lancamento-id="${escaparHtml(lancamento.id || '')}">
-                    <th class="text-nowrap">Bloco ${escaparHtml(trecho.tabela)}</th>
+                const camposGratuidade = ROTULOS_GRATUIDADE.map(({ campo, rotulo }) =>
+                    `<div class="me-3"><label class="form-label small mb-0">${rotulo}</label>${gratInput(campo, lancamento[campo])}</div>`
+                ).join('');
+                return `<tr class="trecho-linha" role="button" style="cursor:pointer" title="Clique para ver a gratuidade e o R$ / km" data-horario-operacao-id="${escaparHtml(id)}" data-lancamento-id="${escaparHtml(lancamento.id || '')}">
+                    <th class="text-nowrap">Carro ${escaparHtml(trecho.tabela)}</th>
                     <td><span class="badge text-bg-${sentido}">${escaparHtml(trecho.ida_volta)}</span></td>
                     <td class="text-nowrap">${escaparHtml(formatarHoraLancamento(trecho.horario_saida))} - ${escaparHtml(formatarHoraLancamento(trecho.horario_chegada))}</td>
                     <td class="small">${escaparHtml(trecho.local_saida || '')} &rarr; ${escaparHtml(trecho.local_chegada || '')}</td>
@@ -278,9 +334,16 @@ let idLancamentoEdicao = null;
                     <td>${quantidade('quantidade_comum', lancamento.quantidade_comum)}</td>
                     <td>${quantidade('quantidade_escolar', lancamento.quantidade_escolar)}</td>
                     <td>${quantidade('quantidade_vt', lancamento.quantidade_vt)}</td>
+                    <td class="text-nowrap"><span class="badge text-bg-secondary" data-gratuidade-total>0</span> <span class="text-muted" data-gratuidade-icone>+</span></td>
                     <td>${entrada('km_rodado', kmValor)}</td>
                 </tr>
-                <tr data-detalhe-de="${escaparHtml(id)}" class="table-light" style="display:none"><td colspan="10"><div class="small text-muted" data-resumo-trecho></div></td></tr>`;
+                <tr data-detalhe-de="${escaparHtml(id)}" class="table-light" style="display:none"><td colspan="11">
+                    <div class="small text-muted mb-2" data-resumo-trecho></div>
+                    <div class="d-flex flex-wrap align-items-end">
+                        ${camposGratuidade}
+                        <div class="me-3"><label class="form-label small mb-0 d-block">TOTAL GRATUIDADE</label><span class="badge text-bg-primary" data-gratuidade-detalhe-total>0</span></div>
+                    </div>
+                </td></tr>`;
             }).join('')}</tbody></table></div>`;
 
         [...lista.querySelectorAll('tr[data-horario-operacao-id]')].forEach(atualizarResumoTrecho);
@@ -292,10 +355,15 @@ let idLancamentoEdicao = null;
                 if (!linhaViagem) return;
                 const detalhe = document.querySelector(`#listaViagens tr[data-detalhe-de="${linhaViagem.dataset.horarioOperacaoId}"]`);
                 if (!detalhe) return;
-                detalhe.style.display = detalhe.style.display === 'none' ? '' : 'none';
+                const abrir = detalhe.style.display === 'none';
+                detalhe.style.display = abrir ? '' : 'none';
+                const icone = linhaViagem.querySelector('[data-gratuidade-icone]');
+                if (icone) icone.textContent = abrir ? '−' : '+';
             });
             lista.addEventListener('input', event => {
-                const linhaViagem = event.target.closest('tr[data-horario-operacao-id]');
+                const linhaDetalhe = event.target.closest('tr[data-detalhe-de]');
+                const linhaViagem = event.target.closest('tr[data-horario-operacao-id]')
+                    || (linhaDetalhe ? document.querySelector(`#listaViagens tr[data-horario-operacao-id="${linhaDetalhe.dataset.detalheDe}"]`) : null);
                 if (linhaViagem) atualizarResumoTrecho(linhaViagem);
             });
             lista.dataset.trechoAcoes = 'true';
@@ -308,6 +376,7 @@ let idLancamentoEdicao = null;
     function configurarTela(setor) {
         const camposFin = document.getElementById('camposFinanceiros');
         const camposBilhetagem = document.getElementById('camposBilhetagem');
+        const camposGratuidade = document.getElementById('camposGratuidade');
         const linkTabela = document.getElementById('linkTabela');
         const linkLancamento = document.getElementById('linkLancamento');
         const operacional = setor === 'Operacional';
@@ -317,14 +386,24 @@ let idLancamentoEdicao = null;
 
         if (['Administração', 'Financeiro', 'TI'].includes(setor)) {
             if(camposFin) camposFin.style.display = 'block';
-            if(linkTabela) linkTabela.textContent = 'Ver Todos';
+            if (linkTabela) {
+                const rotulo = linkTabela.querySelector('.rotulo');
+                if (rotulo) rotulo.textContent = 'Ver Todos';
+            }
         } else {
             if(camposFin) camposFin.style.display = 'none';
-            if(linkTabela) linkTabela.textContent = 'Todos os Lançamentos';
+            if (linkTabela) {
+                const rotulo = linkTabela.querySelector('.rotulo');
+                if (rotulo) rotulo.textContent = 'Todos os Lançamentos';
+            }
         }
 
         if (camposBilhetagem) {
             camposBilhetagem.style.display = operacional ? 'none' : '';
+        }
+
+        if (camposGratuidade) {
+            camposGratuidade.style.display = operacional ? 'none' : '';
         }
 
         const botaoSalvar = document.querySelector('#formLancamento button[type="submit"]');
@@ -424,6 +503,11 @@ let idLancamentoEdicao = null;
                 km_rodado: parseFloat(document.getElementById('kmRodado').value)
             };
 
+            ROTULOS_GRATUIDADE.forEach(({ campo, idFormulario }) => {
+                const input = document.getElementById(idFormulario);
+                dadosLancamento[campo] = input ? parseInt(input.value || 0, 10) : 0;
+            });
+
             const operacional = setorUsuario === 'Operacional';
             if (operacional && !idLancamentoEdicao) {
                 alert('O setor Operacional só pode completar lançamentos existentes.');
@@ -447,7 +531,8 @@ let idLancamentoEdicao = null;
                             comum: valores.comum,
                             escolar: valores.escolar,
                             vt: valores.vt,
-                            km_rodado: valores.km_rodado
+                            km_rodado: valores.km_rodado,
+                            ...Object.fromEntries(CAMPOS_GRATUIDADE.map(campo => [campo, valores[campo] || 0]))
                         }
                     });
                     if (resultado.error) {
@@ -456,11 +541,10 @@ let idLancamentoEdicao = null;
                     }
                 }
             } else if (trechosLancamento.length) {
-                const viagens = [...document.querySelectorAll('#listaViagens tbody tr[data-horario-operacao-id]')].map(linhaViagem => {
-                    const valores = Object.fromEntries([...linhaViagem.querySelectorAll('[data-campo]')]
-                        .map(campo => [campo.dataset.campo, Number(campo.value || 0)]));
-                    return { horario_operacao_id: Number(linhaViagem.dataset.horarioOperacaoId), ...valores };
-                });
+                const viagens = [...document.querySelectorAll('#listaViagens tbody tr[data-horario-operacao-id]')].map(linhaViagem => ({
+                    horario_operacao_id: Number(linhaViagem.dataset.horarioOperacaoId),
+                    ...calcularValoresViagem(linhaViagem)
+                }));
                 ({ error } = await window.supabaseClient.rpc('salvar_lancamentos_por_viagem', {
                     p_data_op: dadosLancamento.data_op,
                     p_linha_id: dadosLancamento.linha_id,
@@ -532,7 +616,7 @@ let idLancamentoEdicao = null;
 
             if (antigosOcultos > 0) {
                 const aviso = document.createElement('tr');
-                aviso.innerHTML = `<td colspan="${operacional ? 5 : 12}">
+                aviso.innerHTML = `<td colspan="${operacional ? 5 : 13}">
                     <div class="alert alert-info mb-2 py-2">
                         ${antigosOcultos} lançamento(s) antigo(s) da escala foram omitidos dos totais porque já existe a grade operacional para a mesma data e linha. O histórico antigo continua preservado.
                     </div>
@@ -553,7 +637,7 @@ let idLancamentoEdicao = null;
                 const primeiro = itens[0];
                 const nomeDaLinha = escaparHtml(primeiro.linhas?.nome || 'Linha Excluída');
                 const dataFormatada = new Date(primeiro.data_op + 'T00:00:00').toLocaleDateString('pt-BR');
-                const colspan = operacional ? 5 : 12;
+                const colspan = operacional ? 5 : 13;
                 const botaoDetalhes = `<button class="btn btn-sm btn-outline-secondary" type="button" data-expandir="detalhes-${indice}" aria-expanded="false">${itens.length} viagem(ns)</button>`;
                 const nomeClicavel = `<button class="btn btn-link p-0 text-start" type="button" data-expandir="detalhes-${indice}" aria-expanded="false">${nomeDaLinha}</button>`;
                 let linhaResumo;
@@ -565,6 +649,7 @@ let idLancamentoEdicao = null;
                 const corRsPorKm = tarifaVtReferencia !== null
                     ? (rsPorKm >= tarifaVtReferencia ? 'fw-bold text-success' : 'fw-bold text-danger')
                     : '';
+                const gratuidadeGrupo = CAMPOS_GRATUIDADE.reduce((soma, campo) => soma + numero(itens, campo), 0);
 
                 if (operacional) {
                     linhaResumo = `<tr>
@@ -579,15 +664,22 @@ let idLancamentoEdicao = null;
                         <td>${moeda(numero(itens, 'valor_garagem'))}</td>
                         <td>${moeda(numero(itens, 'valor_excesso'))}</td><td>${moeda(numero(itens, 'comum'))}</td>
                         <td>${moeda(numero(itens, 'escolar'))}</td>
-                        <td>${moeda(numero(itens, 'vt'))}</td><td>${numero(itens, 'km_rodado').toFixed(2)} km</td>
+                        <td>${moeda(numero(itens, 'vt'))}</td>
+                        <td class="text-nowrap"><button class="btn btn-sm btn-link p-0 text-decoration-none" type="button" data-expandir="gratuid-${indice}" aria-expanded="false"><span class="badge text-bg-secondary">${gratuidadeGrupo}</span> <span data-gratuidade-sinal>+</span></button></td>
+                        <td>${numero(itens, 'km_rodado').toFixed(2)} km</td>
                         <td class="fw-bold text-success">${moeda(totalGrupo)}</td>
                         <td class="${corRsPorKm}">${moeda(rsPorKm)}</td><td>${botaoDetalhes}</td>
                     </tr>`;
                 }
 
-                const detalhes = itens.map(item => {
+                const detalhesGratuidade = ROTULOS_GRATUIDADE
+                    .map(({ campo, rotulo }) => `<span class="me-3">${rotulo}: <strong>${numero(itens, campo)}</strong></span>`)
+                    .join('');
+                const gratuidadeResumo = operacional ? '' : `<tr id="gratuid-${indice}" class="table-light" style="display:none"><td colspan="${colspan}"><div class="small d-flex flex-wrap">${detalhesGratuidade}<span class="fw-bold text-primary">TOTAL GRATUIDADE: ${gratuidadeGrupo}</span></div></td></tr>`;
+
+                const detalhes = itens.map((item, itemIndice) => {
                     const horario = `${formatarHoraLancamento(item.hora_inicio)} - ${formatarHoraLancamento(item.hora_fim)}`;
-                    const bloco = escaparHtml(item.tabela ?? '—');
+                    const carro = escaparHtml(item.tabela ?? '—');
                     const sentido = escaparHtml(item.ida_volta ?? '—');
                     const kmItem = Number(item.km_rodado || 0);
                     const rsPorKmItem = kmItem > 0 ? Number(item.valor_total || 0) / kmItem : 0;
@@ -598,21 +690,28 @@ let idLancamentoEdicao = null;
                         ? `<button class="btn btn-sm btn-outline-primary" type="button" data-editar-lancamento="${escaparHtml(item.id)}">Editar</button>`
                         : '';
                     if (operacional) {
-                        return `<tr><td>${escaparHtml(horario)}</td><td>${bloco}</td><td>${sentido}</td><td>${moeda(item.valor_excesso)}</td><td>${kmItem.toFixed(2)} km</td><td>${botaoEditar}</td></tr>`;
+                        return `<tr><td>${escaparHtml(horario)}</td><td>${carro}</td><td>${sentido}</td><td>${moeda(item.valor_excesso)}</td><td>${kmItem.toFixed(2)} km</td><td>${botaoEditar}</td></tr>`;
                     }
+                    const gratItemId = `gratuid-item-${indice}-${itemIndice}`;
+                    const gratItemTotal = Number(item.total_gratuidade || 0);
+                    const gratItemDetalhe = ROTULOS_GRATUIDADE
+                        .map(({ campo, rotulo }) => `<span class="me-3">${rotulo}: <strong>${Number(item[campo] || 0)}</strong></span>`)
+                        .join('');
                     return `<tr>
-                        <td>${escaparHtml(horario)}</td><td>${bloco}</td><td>${sentido}</td>
+                        <td>${escaparHtml(horario)}</td><td>${carro}</td><td>${sentido}</td>
                         <td>${Number(item.quantidade_motorista || 0)}</td><td>${moeda(item.valor_garagem)}</td>
                         <td>${moeda(item.valor_excesso)}</td><td>${Number(item.quantidade_comum || 0)}</td><td>${moeda(item.comum)}</td>
                         <td>${Number(item.quantidade_escolar || 0)}</td><td>${moeda(item.escolar)}</td>
                         <td>${Number(item.quantidade_vt || 0)}</td><td>${moeda(item.vt)}</td>
+                        <td class="text-nowrap"><button class="btn btn-sm btn-link p-0 text-decoration-none" type="button" data-expandir="${gratItemId}" aria-expanded="false"><span class="badge text-bg-secondary">${gratItemTotal}</span> <span data-gratuidade-sinal>+</span></button></td>
                         <td>${kmItem.toFixed(2)} km</td><td class="${corItem}">${moeda(rsPorKmItem)}</td><td>${botaoEditar}</td>
-                    </tr>`;
+                    </tr>
+                    <tr id="${gratItemId}" class="table-light" style="display:none"><td colspan="16"><div class="small d-flex flex-wrap">${gratItemDetalhe}<span class="fw-bold text-primary">TOTAL GRATUIDADE: ${gratItemTotal}</span></div></td></tr>`;
                 }).join('');
                 const cabecalhoDetalhes = operacional
-                    ? '<tr><th>Horário</th><th>Bloco</th><th>Sentido</th><th>Excesso</th><th>KM</th><th>Ações</th></tr>'
-                    : '<tr><th>Horário</th><th>Bloco</th><th>Sentido</th><th>Motorista (qtd.)</th><th>Pagantes (R$)</th><th>Excesso</th><th>Comum qtd.</th><th>Comum R$</th><th>Escolar qtd.</th><th>Escolar R$</th><th>VT qtd.</th><th>VT R$</th><th>KM</th><th>R$ / km</th><th>Ações</th></tr>';
-                tbody.insertAdjacentHTML('beforeend', `${linhaResumo}<tr id="detalhes-${indice}" class="table-light" style="display:none"><td colspan="${colspan}"><div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0"><thead>${cabecalhoDetalhes}</thead><tbody>${detalhes}</tbody></table></div></td></tr>`);
+                    ? '<tr><th>Horário</th><th>Carro</th><th>Sentido</th><th>Excesso</th><th>KM</th><th>Ações</th></tr>'
+                    : '<tr><th>Horário</th><th>Carro</th><th>Sentido</th><th>Motorista (qtd.)</th><th>Pagantes (R$)</th><th>Excesso</th><th>Comum qtd.</th><th>Comum R$</th><th>Escolar qtd.</th><th>Escolar R$</th><th>VT qtd.</th><th>VT R$</th><th>Gratuidade</th><th>KM</th><th>R$ / km</th><th>Ações</th></tr>';
+                tbody.insertAdjacentHTML('beforeend', `${linhaResumo}${gratuidadeResumo}<tr id="detalhes-${indice}" class="table-light" style="display:none"><td colspan="${colspan}"><div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0"><thead>${cabecalhoDetalhes}</thead><tbody>${detalhes}</tbody></table></div></td></tr>`);
             });
 
             if (!tbody.dataset.acoesDetalhes) {
@@ -623,6 +722,8 @@ let idLancamentoEdicao = null;
                         const aberto = linhaDetalhes.style.display !== 'none';
                         linhaDetalhes.style.display = aberto ? 'none' : '';
                         expandir.setAttribute('aria-expanded', String(!aberto));
+                        const sinal = expandir.querySelector('[data-gratuidade-sinal]');
+                        if (sinal) sinal.textContent = aberto ? '+' : '−';
                     }
                     const editar = event.target.closest('button[data-editar-lancamento]');
                     if (editar) window.prepararEdicao(editar.dataset.editarLancamento);
@@ -670,6 +771,10 @@ let idLancamentoEdicao = null;
             document.getElementById('vEscolar').value = data.escolar || 0;
             document.getElementById('vVt').value = data.vt || 0;
             document.getElementById('kmRodado').value = data.km_rodado;
+            ROTULOS_GRATUIDADE.forEach(({ campo, idFormulario }) => {
+                const input = document.getElementById(idFormulario);
+                if (input) input.value = Number(data[campo] || 0);
+            });
 
             document.getElementById('tituloPagina').textContent = 'Editando Lançamento';
             document.querySelector('#formLancamento button[type="submit"]').textContent = 'Atualizar Lançamento';

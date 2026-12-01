@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório de Auditoria — Lançamentos de Novembro/2026</title>
+<style>
+  :root {
+    --azul: #1e3a5f;
+    --azul-claro: #eef3f8;
+    --borda: #d3dce6;
+    --texto: #1f2733;
+    --ok: #1e7a44;
+    --alerta: #b3541e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--texto);
+    line-height: 1.55;
+    margin: 0;
+    padding: 40px 24px 64px;
+    background: #f5f7fa;
+    font-size: 15px;
+  }
+  .folha {
+    max-width: 900px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 48px 56px 56px;
+    border: 1px solid var(--borda);
+    border-radius: 6px;
+  }
+  header {
+    border-bottom: 3px solid var(--azul);
+    padding-bottom: 18px;
+    margin-bottom: 28px;
+  }
+  h1 {
+    font-size: 23px;
+    margin: 0 0 12px;
+    color: var(--azul);
+    line-height: 1.3;
+  }
+  .meta { font-size: 13.5px; color: #5a6675; }
+  .meta span { display: inline-block; margin-right: 22px; }
+  .meta strong { color: var(--texto); font-weight: 600; }
+  h2 {
+    font-size: 17px;
+    color: var(--azul);
+    margin: 34px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--borda);
+  }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 10px 0; padding-left: 22px; }
+  li { margin: 6px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 14px;
+  }
+  th, td {
+    border: 1px solid var(--borda);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: var(--azul-claro); font-weight: 600; color: var(--azul); }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  tfoot td { font-weight: 600; background: #fafbfc; }
+  .veredito {
+    background: var(--azul-claro);
+    border-left: 4px solid var(--azul);
+    padding: 16px 20px;
+    margin: 18px 0 6px;
+    border-radius: 0 4px 4px 0;
+  }
+  .veredito p { margin: 6px 0; }
+  .tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 10px;
+    letter-spacing: .3px;
+  }
+  .tag-ok { background: #e3f4e9; color: var(--ok); }
+  .tag-alerta { background: #fbeade; color: var(--alerta); }
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 12.5px;
+    background: #f2f4f7;
+    padding: 2px 5px;
+    border-radius: 3px;
+  }
+  pre {
+    background: #f7f9fb;
+    border: 1px solid var(--borda);
+    border-radius: 4px;
+    padding: 12px 14px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  pre code { background: none; padding: 0; }
+  .nota { font-size: 13px; color: #5a6675; font-style: italic; }
+  footer {
+    margin-top: 40px;
+    padding-top: 14px;
+    border-top: 1px solid var(--borda);
+    font-size: 12.5px;
+    color: #6b7684;
+  }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 11.5pt; }
+    .folha { border: none; padding: 0; max-width: none; border-radius: 0; }
+    h2 { page-break-after: avoid; }
+    table, pre { page-break-inside: avoid; }
+    .tag { border: 1px solid currentColor; }
+  }
+</style>
+</head>
+<body>
+<div class="folha">
+
+  <header>
+    <h1>Relatório de Auditoria — Lançamentos do Controle Financeiro<br>Dias 14, 15 e 19 de novembro de 2026</h1>
+    <div class="meta">
+      <span><strong>Emitido por:</strong> TI — Sistema de Transporte</span>
+      <span><strong>Data de emissão:</strong> 01/12/2026</span>
+      <span><strong>Assunto:</strong> Verificação de lançamentos apontados como excluídos</span>
+    </div>
+  </header>
+
+  <h2>1. Resumo executivo</h2>
+
+  <div class="veredito">
+    <p><strong>Os dias 14/11/2026 e 15/11/2026 nunca tiveram lançamentos registrados.</strong> Não foram criados e depois perdidos: simplesmente não existem eventos de criação em nenhum momento no histórico do sistema.</p>
+    <p><strong>O dia 19/11/2026 teve 4 lançamentos</strong> (linha 18), que <strong>não foram removidos pela atualização do sistema</strong>, e sim por uma <strong>exclusão manual executada diretamente no painel administrativo do banco de dados</strong>, em 19/11/2026 às 19:12. Os 4 registros foram <strong>integralmente recuperados</strong> a partir do histórico de auditoria, com os mesmos identificadores, horários e valores originais.</p>
+    <p><strong>A atualização do sistema não exclui nem altera dados já lançados.</strong> As alterações aplicadas são aditivas: criam estruturas novas e não contêm nenhum comando de exclusão.</p>
+  </div>
+
+  <p>Este relatório tem por objetivo esclarecer, com base em registros técnicos, se os lançamentos dos dias citados foram criados e posteriormente removidos pelo sistema.</p>
+
+  <h2>2. Como a apuração foi feita</h2>
+
+  <p>A conclusão não se baseia em memória ou em relato de operadores, mas em um <strong>registro automático de auditoria</strong> mantido pelo próprio banco de dados.</p>
+
+  <ul>
+    <li>Toda operação de <strong>inclusão, alteração ou exclusão</strong> na tabela de lançamentos <code>public.lancamentos</code> é gravada automaticamente na tabela <code>public.audit_logs</code>, com data/hora exata e cópia integral do registro antes e depois da operação.</li>
+    <li>Esse registro é feito por um <em>trigger</em> de banco de dados (<code>audit_lancamentos_changes</code>), impossível de desativar por quem usa o sistema.</li>
+    <li>A cobertura desse registro, para lançamentos, inicia em <strong>13/11/2026 às 10:25</strong> e segue até o presente — portanto <strong>cobre integralmente</strong> os dias 14, 15 e 19 de novembro.</li>
+    <li>Foram analisados todos os eventos registrados no período: <strong>1.801 inclusões, 2.883 alterações e 9 exclusões</strong>.</li>
+  </ul>
+
+  <p class="nota">Limitação do método: lançamentos anteriores a 13/11/2026 não possuem registro de auditoria e, por isso, não podem ser conferidos por este relatório.</p>
+
+  <h2>3. Dia 14/11/2026 (sábado) e 15/11/2026 (domingo)</h2>
+
+  <p><span class="tag tag-ok">NUNCA LANÇADOS</span></p>
+
+  <p>A consulta por <strong>qualquer evento</strong> (inclusão, alteração ou exclusão) envolvendo os dias 14/11 e 15/11 retornou <strong>zero registros</strong>. Ou seja, nenhuma linha desses dias foi criada em momento algum — não há exclusão a ser identificada, porque não houve criação.</p>
+
+  <p><strong>Motivo técnico:</strong> o sistema passou a montar os horários e a quilometragem a partir de uma nova <em>grade operacional por trecho</em>, organizada por <strong>tipo de dia</strong>. Neste momento, a grade carregada contempla <strong>apenas dias úteis</strong> (segunda a sexta). <strong>Sábado e domingo ainda não têm grade cadastrada</strong>, e por isso a tela não apresenta trechos para lançamento nesses dias.</p>
+
+  <p>Consequência prática: nesses dois dias, o sistema <strong>não permite</strong> lançamento pela grade nova, e não existe lançamento antigo — daí a ausência total de dados.</p>
+
+  <h2>4. Dia 19/11/2026 (quinta-feira)</h2>
+
+  <p><span class="tag tag-alerta">APAGADO MANUALMENTE — JÁ RECUPERADO</span></p>
+
+  <p>Este dia <strong>teve lançamentos</strong>: 4 registros, todos da <strong>linha 18</strong>. O histórico completo desses registros é o seguinte:</p>
+
+  <table>
+    <thead>
+      <tr><th>Data e hora do evento</th><th>Operação</th><th>Dia dos dados</th><th>Quantidade</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>16/11/2026 12:36:54</td><td>Criação</td><td>19/11/2026</td><td class="num">4</td></tr>
+      <tr><td>16/11/2026 12:39:18</td><td>Alteração (edição)</td><td>19/11/2026</td><td class="num">4</td></tr>
+      <tr><td>19/11/2026 19:12:35</td><td><strong>Exclusão</strong></td><td>19/11/2026</td><td class="num">4</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Por que a exclusão não foi feita pelo sistema</h3>
+
+  <ul>
+    <li>A auditoria registrou os 4 apagamentos <strong>sem usuário identificado</strong> (campos de autor vazios). Isso indica operação executada <strong>fora do sistema</strong>, diretamente no painel administrativo do banco de dados, com credencial de serviço.</li>
+    <li>Se a exclusão tivesse sido feita por dentro do sistema, o nome e o e-mail do usuário responsável apareceriam no registro de auditoria.</li>
+    <li>Os 4 registros foram apagados <strong>no mesmo segundo</strong> (19:12:35), típico de uma remoção manual em massa pela tela do painel.</li>
+    <li>O sistema <strong>não possui funcionalidade de exclusão de lançamentos</strong> — não há qualquer função de apagar implementada na aplicação.</li>
+  </ul>
+
+  <h3>Dados recuperados</h3>
+
+  <p>Como a auditoria guarda a cópia integral de cada registro antes da exclusão, os 4 lançamentos foram <strong>restaurados com os mesmos identificadores, horários e valores originais</strong>:</p>
+
+  <table>
+    <thead>
+      <tr><th>Horário</th><th>Sentido</th><th class="num">SIT (R$)</th><th class="num">Motorista (R$)</th><th class="num">Excesso (R$)</th><th class="num">Total (R$)</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>05:00 – 06:05</td><td>IDA</td><td class="num">200,00</td><td class="num">10,00</td><td class="num">10,00</td><td class="num">220,00</td></tr>
+      <tr><td>06:10 – 08:55</td><td>VOLTA</td><td class="num">150,00</td><td class="num">5,00</td><td class="num">5,00</td><td class="num">160,00</td></tr>
+      <tr><td>14:00 – 16:45</td><td>IDA</td><td class="num">160,00</td><td class="num">20,00</td><td class="num">8,00</td><td class="num">188,00</td></tr>
+      <tr><td>16:50 – 18:50</td><td>VOLTA</td><td class="num">130,00</td><td class="num">24,00</td><td class="num">9,00</td><td class="num">163,00</td></tr>
+    </tbody>
+    <tfoot>
+      <tr><td colspan="2">Total do dia 19/11</td><td class="num">640,00</td><td class="num">59,00</td><td class="num">32,00</td><td class="num">731,00</td></tr>
+    </tfoot>
+  </table>
+
+  <p>Os horários recuperados conferem exatamente com os 4 trechos da grade operacional da linha 18, o que confirma a consistência dos dados.</p>
+
+  <h2>5. Conferência geral — nenhum outro dia foi perdido</h2>
+
+  <p>Para garantir que nenhum outro dia teve perda, foi feita uma <strong>reconciliação completa</strong>: o número de lançamentos criados foi comparado com o número de registros existentes hoje, descontando exclusões.</p>
+
+  <table>
+    <thead>
+      <tr><th>Dia dos dados</th><th class="num">Criados</th><th class="num">Excluídos</th><th class="num">Registros hoje</th><th>Situação</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>09/11/2026</td><td class="num">19</td><td class="num">1</td><td class="num">16</td><td>Confere (1 linha zerada excluída e 2 registros remanejados para 10/11)</td></tr>
+      <tr><td>10/11/2026</td><td class="num">17</td><td class="num">0</td><td class="num">19</td><td>Confere (recebeu 2 registros remanejados)</td></tr>
+      <tr><td>19/11/2026</td><td class="num">4</td><td class="num">4</td><td class="num">4</td><td>Confere — 4 lançamentos originais, recuperados após exclusão manual</td></tr>
+      <tr><td>20/11/2026</td><td class="num">90</td><td class="num">4</td><td class="num">86</td><td>Confere (as 4 linhas excluídas estavam <strong>zeradas</strong>)</td></tr>
+      <tr><td>26/11/2026</td><td class="num">341</td><td class="num">0</td><td class="num">345</td><td>Confere (recebeu 4 registros remanejados)</td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>Conclusão da conferência:</strong> as únicas perdas reais em todo o período foram as 4 linhas do dia 19/11 (já recuperadas) e 5 linhas <strong>totalmente zeradas</strong> (dias 20/11 e 09/11), que não representavam valores financeiros. <strong>Não há nenhum outro registro faltante.</strong></p>
+
+  <h2>6. Sobre a atualização do sistema</h2>
+
+  <p>É importante registrar, para afastar a hipótese de que a atualização teria causado perdas:</p>
+
+  <ul>
+    <li>As alterações aplicadas ao banco de dados <strong>não contêm nenhum comando de exclusão</strong> ou de limpeza de dados.</li>
+    <li>Elas apenas <strong>criam estruturas novas</strong> (a grade de horários operacionais e a classificação por tipo de dia) e <strong>acrescentam</strong> uma coluna de vínculo aos lançamentos, deixando os registros antigos exatamente como estavam.</li>
+    <li>Todas as 1.801 inclusões do período continuam registradas na auditoria, sem nenhuma lacuna atribuível à atualização.</li>
+  </ul>
+
+  <h2>7. Recomendações</h2>
+
+  <ol>
+    <li><strong>Restringir a exclusão de lançamentos</strong> apenas a perfis autorizados, e evitar exclusões feitas diretamente pelo painel administrativo do banco.</li>
+    <li><strong>Ativar rotina de backup</strong> (cópia de segurança) automática do banco de dados, para aumentar a proteção contra perdas.</li>
+    <li><strong>Cadastrar as grades de sábado e domingo</strong>, para que o sistema permita lançamentos nesses dias e elimine a dúvida sobre fins de semana.</li>
+    <li><strong>Manter a auditoria ativa</strong>, que foi o instrumento que permitiu esclarecer o caso e recuperar os dados.</li>
+  </ol>
+
+  <h2>Anexo — Consultas utilizadas na apuração</h2>
+
+  <p>Registros automáticos de auditoria dos dias questionados:</p>
+<pre><code>SELECT occurred_at, action, old_data->>'data_op' AS de, new_data->>'data_op' AS para
+FROM public.audit_logs
+WHERE entity = 'lancamentos'
+  AND (old_data->>'data_op' IN ('2026-11-14','2026-11-15','2026-11-19')
+       OR new_data->>'data_op' IN ('2026-11-14','2026-11-15','2026-11-19'))
+ORDER BY occurred_at;</code></pre>
+
+  <p>Conferência de criação x exclusão por dia:</p>
+<pre><code>SELECT coalesce(new_data->>'data_op', old_data->>'data_op') AS dia,
+       count(*) FILTER (WHERE action = 'insert') AS criados,
+       count(*) FILTER (WHERE action = 'delete') AS excluidos
+FROM public.audit_logs
+WHERE entity = 'lancamentos'
+GROUP BY 1 ORDER BY 1;</code></pre>
+
+  <footer>
+    Relatório gerado a partir dos registros automáticos de auditoria do banco de dados do sistema de transporte.
+    Os dados apresentados podem ser reproduzidos a qualquer momento pelas consultas do Anexo.
+  </footer>
+
+</div>
+</body>
+</html>

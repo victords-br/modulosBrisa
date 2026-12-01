@@ -8,7 +8,7 @@
 -- Modelo:
 --   tipos_dia          -> Úteis (1), Sábado (2), Domingo (3)
 --   horarios_operacao  -> trechos por linha + tipo de dia:
---                         tabela (bloco do veículo), ida_volta (IDA/VOLTA),
+--                         tabela (carro do veículo), ida_volta (IDA/VOLTA),
 --                         horário de saída/chegada, locais e distancia_km
 --   lancamentos.horario_operacao_id -> vínculo 1 lançamento : 1 trecho (por data)
 --
@@ -150,6 +150,12 @@ DECLARE
     v_quantidade_escolar integer;
     v_quantidade_pagantes integer;
     v_quantidade_vt integer;
+    v_qtd_idoso integer;
+    v_qtd_pne integer;
+    v_qtd_pne_ac integer;
+    v_qtd_policia integer;
+    v_qtd_correio integer;
+    v_qtd_func integer;
     v_total integer := 0;
 BEGIN
     IF coalesce(v_setor, '') NOT IN ('Administração', 'Financeiro', 'TI') THEN
@@ -193,6 +199,12 @@ BEGIN
         v_quantidade_escolar := coalesce(nullif(v_viagem->>'quantidade_escolar', '')::integer, 0);
         v_quantidade_pagantes := coalesce(nullif(v_viagem->>'quantidade_pagantes', '')::integer, 0);
         v_quantidade_vt := coalesce(nullif(v_viagem->>'quantidade_vt', '')::integer, 0);
+        v_qtd_idoso := coalesce(nullif(v_viagem->>'qtd_idoso', '')::integer, 0);
+        v_qtd_pne := coalesce(nullif(v_viagem->>'qtd_pne', '')::integer, 0);
+        v_qtd_pne_ac := coalesce(nullif(v_viagem->>'qtd_pne_ac', '')::integer, 0);
+        v_qtd_policia := coalesce(nullif(v_viagem->>'qtd_policia', '')::integer, 0);
+        v_qtd_correio := coalesce(nullif(v_viagem->>'qtd_correio', '')::integer, 0);
+        v_qtd_func := coalesce(nullif(v_viagem->>'qtd_func', '')::integer, 0);
 
         v_valor_garagem := v_quantidade_motorista * v_tarifas.valor_pagantes;
 
@@ -202,14 +214,17 @@ BEGIN
 
         IF v_quantidade_motorista < 0 OR v_valor_excesso < 0 OR v_km_rodado < 0
            OR v_quantidade_comum < 0 OR v_quantidade_escolar < 0
-           OR v_quantidade_pagantes < 0 OR v_quantidade_vt < 0 THEN
+           OR v_quantidade_pagantes < 0 OR v_quantidade_vt < 0
+           OR v_qtd_idoso < 0 OR v_qtd_pne < 0 OR v_qtd_pne_ac < 0
+           OR v_qtd_policia < 0 OR v_qtd_correio < 0 OR v_qtd_func < 0 THEN
             RAISE EXCEPTION 'Valores, quilometragem e quantidades não podem ser negativos.' USING ERRCODE = '22023';
         END IF;
 
         INSERT INTO public.lancamentos (
             user_id, setor_id, data_op, linha_id, horario_operacao_id, hora_inicio, hora_fim,
             valor_garagem, quantidade_motorista, valor_city, valor_excesso, comum, escolar, pagantes, vt,
-            quantidade_comum, quantidade_escolar, quantidade_pagantes, quantidade_vt, km_rodado
+            quantidade_comum, quantidade_escolar, quantidade_pagantes, quantidade_vt, km_rodado,
+            qtd_idoso, qtd_pne, qtd_pne_ac, qtd_policia, qtd_correio, qtd_func
         ) VALUES (
             auth.uid(), public.current_user_sector_id(), p_data_op, p_linha_id, v_horario_operacao_id,
             v_hora_inicio, v_hora_fim, v_valor_garagem, v_quantidade_motorista, v_valor_city, v_valor_excesso,
@@ -217,7 +232,8 @@ BEGIN
             v_quantidade_escolar * v_tarifas.valor_escolar,
             v_quantidade_pagantes * v_tarifas.valor_pagantes,
             v_quantidade_vt * v_tarifas.valor_vt,
-            v_quantidade_comum, v_quantidade_escolar, v_quantidade_pagantes, v_quantidade_vt, v_km_rodado
+            v_quantidade_comum, v_quantidade_escolar, v_quantidade_pagantes, v_quantidade_vt, v_km_rodado,
+            v_qtd_idoso, v_qtd_pne, v_qtd_pne_ac, v_qtd_policia, v_qtd_correio, v_qtd_func
         )
         ON CONFLICT (data_op, horario_operacao_id) WHERE horario_operacao_id IS NOT NULL
         DO UPDATE SET
@@ -236,6 +252,12 @@ BEGIN
             quantidade_pagantes = EXCLUDED.quantidade_pagantes,
             quantidade_vt = EXCLUDED.quantidade_vt,
             km_rodado = EXCLUDED.km_rodado,
+            qtd_idoso = EXCLUDED.qtd_idoso,
+            qtd_pne = EXCLUDED.qtd_pne,
+            qtd_pne_ac = EXCLUDED.qtd_pne_ac,
+            qtd_policia = EXCLUDED.qtd_policia,
+            qtd_correio = EXCLUDED.qtd_correio,
+            qtd_func = EXCLUDED.qtd_func,
             hora_inicio = EXCLUDED.hora_inicio,
             hora_fim = EXCLUDED.hora_fim;
 

@@ -65,6 +65,11 @@ body.tela-login {
 
 body.tela-dashboard {
   background-color: #f4f7f6;
+  --sidebar-w: 200px;
+}
+
+body.tela-dashboard.sidebar-recolhida {
+  --sidebar-w: 66px;
 }
 
 .sidebar {
@@ -74,44 +79,144 @@ body.tela-dashboard {
   padding-top: 20px;
 }
 
+/* --- SIDEBAR RETRÁTIL DO DASHBOARD --- */
+.dashboard-shell {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  min-height: 100vh;
+}
+
+.sidebar-dashboard {
+  flex: 0 0 var(--sidebar-w);
+  width: var(--sidebar-w);
+  max-width: var(--sidebar-w);
+  padding: 0.75rem 0.5rem 0;
+  transition: flex-basis 0.18s ease, width 0.18s ease, max-width 0.18s ease;
+}
+
+.sidebar-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.85rem;
+  padding: 0 0.35rem;
+}
+
+.sidebar-titulo {
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+
+.sidebar-toggle {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.85);
+  padding: 0.2rem 0.35rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.sidebar-toggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.sidebar-toggle svg {
+  display: block;
+  transition: transform 0.18s ease;
+}
+
+.sidebar-dashboard .nav-link {
+  white-space: nowrap;
+}
+
+.dashboard-shell > .dashboard-conteudo {
+  flex: 1 1 auto;
+  min-width: 0;
+  transition: margin-left 0.18s ease, width 0.18s ease;
+}
+
+@media (min-width: 768px) {
+  body.sidebar-recolhida .sidebar-titulo,
+  body.sidebar-recolhida .sidebar-dashboard .rotulo,
+  body.sidebar-recolhida .sidebar-rodape {
+    display: none;
+  }
+
+  body.sidebar-recolhida .sidebar-topo {
+    justify-content: center;
+  }
+
+  body.sidebar-recolhida .sidebar-toggle svg {
+    transform: rotate(180deg);
+  }
+
+  body.sidebar-recolhida .sidebar-dashboard .nav-link {
+    text-align: center;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  body.sidebar-recolhida .sidebar-dashboard .nav-link .bi {
+    margin-right: 0 !important;
+    font-size: 1.15rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .dashboard-shell {
+    flex-wrap: wrap;
+  }
+
+  .sidebar-dashboard {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .sidebar-toggle {
+    display: none;
+  }
+}
+
 @media (min-width: 768px) {
   body.dashboard-tabela {
     height: 100vh;
     overflow: hidden;
   }
 
-  .dashboard-tabela .sidebar {
-    position: fixed;
-    z-index: 1020;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 16.666667%;
-    min-height: 0;
+  .dashboard-tabela .dashboard-shell {
     height: 100vh;
-    overflow: hidden;
+    min-height: 0;
+  }
+
+  .dashboard-tabela .sidebar-dashboard {
+    height: 100vh;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
     padding-top: 0.75rem;
   }
 
-  .dashboard-tabela .sidebar h4 {
-    margin-bottom: 0.85rem !important;
+  .dashboard-tabela .sidebar-titulo {
     font-size: 1.05rem;
   }
 
-  .dashboard-tabela .sidebar .nav-link {
+  .dashboard-tabela .sidebar-dashboard .nav-link {
     padding: 0.4rem 0.5rem;
     font-size: 0.85rem;
     line-height: 1.2;
   }
 
-  .dashboard-tabela .sidebar #infoUsuario {
+  .dashboard-tabela .sidebar-rodape {
     font-size: 0.7rem;
   }
 
   .dashboard-tabela .dashboard-conteudo {
-    width: 83.333333%;
     height: 100vh;
-    margin-left: 16.666667%;
     overflow: hidden;
   }
 
@@ -271,24 +376,37 @@ body.tela-dashboard {
     overflow: hidden;
   }
 
-  .escala-page .sidebar {
-    position: fixed;
-    z-index: 1020;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 16.666667%;
-    min-height: 0;
+  .escala-page .dashboard-shell {
     height: 100vh;
-    overflow-y: auto;
+    min-height: 0;
   }
 
-  .escala-page .escala-conteudo {
-    width: 83.333333%;
+  .escala-page .sidebar-dashboard {
     height: 100vh;
-    margin-left: 16.666667%;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-top: 0.75rem;
+  }
+
+  .escala-page .sidebar-dashboard .nav-link {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.85rem;
+    line-height: 1.2;
+  }
+
+  .escala-page .escala-filtros {
+    transition: opacity 0.18s ease;
+  }
+
+  .escala-page .dashboard-conteudo {
+    height: 100vh;
     overflow-y: auto;
     overscroll-behavior-y: contain;
+  }
+
+  body.sidebar-recolhida.escala-page .escala-filtros {
+    display: none;
   }
 }
 

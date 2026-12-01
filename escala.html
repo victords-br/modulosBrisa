@@ -11,19 +11,26 @@
 </head>
 
 <body class="tela-dashboard escala-page">
-    <div class="container-fluid">
-        <div class="row">
-            <div class="col-md-2 col-lg-2 d-flex flex-column sidebar">
-                <h4 class="text-center mb-4">Brisa Transporte</h4>
-                <nav class="flex-column nav"><a class="mb-2 nav-link text-warning" href="index.html"><svg class="bi bi-grid-fill me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+    <div class="container-fluid p-0">
+        <div class="dashboard-shell">
+            <div class="sidebar sidebar-dashboard d-flex flex-column">
+                <div class="sidebar-topo">
+                    <h4 class="sidebar-titulo mb-0">Brisa Transporte</h4>
+                    <button class="sidebar-toggle" type="button" id="btnAlternarSidebar" title="Recolher/expandir menu" aria-label="Recolher ou expandir menu">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"></path>
+                        </svg>
+                    </button>
+                </div>
+                <nav class="flex-column nav"><a class="mb-2 nav-link text-warning" href="index.html" title="Escolher Módulo"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5z"></path>
-                        </svg>Escolher Módulo </a><a class="nav-link" href="dashboard.html"><svg class="bi bi-wallet2 me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+                        </svg><span class="rotulo">Escolher Módulo</span></a><a class="mb-2 nav-link" href="dashboard.html" title="Controle Financeiro"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M12.136.326A1.5 1.5 0 0 1 14 1.78V3h.5A1.5 1.5 0 0 1 16 4.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 13.5v-9a1.5 1.5 0 0 1 1.432-1.499zM5.562 3H13V1.78a.5.5 0 0 0-.621-.484zM1.5 4a.5.5 0 0 0-.5.5v9a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-9a.5.5 0 0 0-.5-.5z"></path>
-                        </svg>Controle Financeiro </a><a class="nav-link active" href="escala.html"><svg class="bi bi-calendar-range me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+                        </svg><span class="rotulo">Controle Financeiro</span></a><a class="mb-2 nav-link active" href="escala.html" title="Escala de Horários"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M9 7a1 1 0 0 1 1-1h5v2h-5a1 1 0 0 1-1-1M1 9h4a1 1 0 0 1 0 2H1z"></path>
                             <path d="M3.5 0a.5.5 0 0 1 .5.5V1h8V.5a.5.5 0 0 1 1 0V1h1a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2h1V.5a.5.5 0 0 1 .5-.5M1 4v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4z"></path>
-                        </svg>Escala de Horários </a></nav>
-                <div class="mt-3 px-2">
+                        </svg><span class="rotulo">Escala de Horários</span></a></nav>
+                <div class="mt-3 px-2 escala-filtros">
                     <hr class="text-white-50">
                     <h6 class="fs-6 fw-bold text-white mb-2">Filtrar Escala</h6>
                     <div class="mb-2"><label class="form-label small text-white-50 mb-1">Data</label><input class="form-control-sm form-control" type="date" id="filtroData"></div>
@@ -33,13 +40,13 @@
                         </select></div>
                     <div class="d-grid gap-1 mt-2"><button class="btn btn-light btn-sm fw-bold" type="button" id="btnFiltrarEscala">Filtrar</button></div>
                 </div>
-                <nav class="flex-column mt-auto nav"><a class="nav-link text-danger" onclick="logout()" href="#"><svg class="bi bi-box-arrow-right me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+                <nav class="flex-column mt-auto nav"><a class="nav-link text-danger" onclick="logout()" href="#" title="Sair"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
                             <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z"></path>
                             <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"></path>
-                        </svg>Sair </a></nav>
-                <div class="text-center mt-3 mb-3"><small class="text-white-50" id="infoUsuario">Carregando...</small></div>
+                        </svg><span class="rotulo">Sair</span></a></nav>
+                <div class="text-center mt-3 mb-3 sidebar-rodape"><small class="text-white-50" id="infoUsuario">Carregando...</small></div>
             </div>
-            <div class="col-md-10 p-4 escala-conteudo">
+            <div class="p-4 dashboard-conteudo escala-conteudo">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <div>
                         <h2 class="fw-bold text-dark mb-1"><svg class="bi bi-calendar-range me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">

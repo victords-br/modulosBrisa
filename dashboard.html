@@ -12,17 +12,34 @@
 </head>
 
 <body class="tela-dashboard">
-    <div class="container-fluid">
-        <div class="row">
-            <div class="col-md-2 col-lg-2 d-flex flex-column sidebar">
-                <h4 class="text-center mb-4">Brisa Transporte</h4>
-                <nav class="flex-column nav"><a class="mb-2 nav-link text-warning" href="index.html"><svg class="bi bi-grid-fill me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+    <div class="container-fluid p-0">
+        <div class="dashboard-shell">
+            <div class="sidebar sidebar-dashboard d-flex flex-column">
+                <div class="sidebar-topo">
+                    <h4 class="sidebar-titulo mb-0">Brisa Transporte</h4>
+                    <button class="sidebar-toggle" type="button" id="btnAlternarSidebar" title="Recolher/expandir menu" aria-label="Recolher ou expandir menu">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"></path>
+                        </svg>
+                    </button>
+                </div>
+                <nav class="flex-column nav">
+                    <a class="mb-2 nav-link text-warning" href="index.html" title="Escolher Módulo"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5z"></path>
-                        </svg>Escolher Módulo</a><a id="linkLancamento" class="nav-link active" onclick="mostrarAba(&#39;lancamento&#39;)">Novo Lançamento</a><a id="linkTabela" class="nav-link" onclick="mostrarAba(&#39;tabela&#39;)" style="display:none;">Ver Todos</a></nav>
-                <nav class="flex-column mt-auto nav"><a class="nav-link text-danger" onclick="logout()" href="#">Sair</a></nav>
-                <div class="text-center mt-3 mb-3"><small class="text-white-50" id="infoUsuario">Carregando...</small></div>
+                        </svg><span class="rotulo">Escolher Módulo</span></a><a id="linkLancamento" class="mb-2 nav-link active" onclick="mostrarAba(&#39;lancamento&#39;)" title="Novo Lançamento"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8.5 6a.5.5 0 0 0-1 0v1.5H6a.5.5 0 0 0 0 1h1.5V10a.5.5 0 0 0 1 0V8.5H10a.5.5 0 0 0 0-1H8.5z"></path>
+                            <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1z"></path>
+                        </svg><span class="rotulo">Novo Lançamento</span></a><a id="linkTabela" class="mb-2 nav-link" onclick="mostrarAba(&#39;tabela&#39;)" title="Ver Todos" style="display:none;"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M0 2.5A1.5 1.5 0 0 1 1.5 1h13A1.5 1.5 0 0 1 16 2.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 13.5zm1.5-.5a.5.5 0 0 0-.5.5V5h14V2.5a.5.5 0 0 0-.5-.5zM1 6v3h4V6zm5 0v3h4V6zm5 0v3h4V6zM1 10v3.5a.5.5 0 0 0 .5.5H5v-4zm5 0v4h4v-4zm5 0v4h3.5a.5.5 0 0 0 .5-.5V10z"></path>
+                        </svg><span class="rotulo">Ver Todos</span></a>
+                </nav>
+                <nav class="flex-column mt-auto nav"><a class="nav-link text-danger" onclick="logout()" href="#" title="Sair"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+                            <path fill-rule="evenodd" d="M10 12.5a.5.5 0 0 1-.5.5h-8a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h8a.5.5 0 0 1 .5.5v2a.5.5 0 0 0 1 0v-2A1.5 1.5 0 0 0 9.5 2h-8A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h8a1.5 1.5 0 0 0 1.5-1.5v-2a.5.5 0 0 0-1 0z"></path>
+                            <path fill-rule="evenodd" d="M15.854 8.354a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708.708L14.293 7.5H5.5a.5.5 0 0 0 0 1h8.793l-2.147 2.146a.5.5 0 0 0 .708.708z"></path>
+                        </svg><span class="rotulo">Sair</span></a></nav>
+                <div class="text-center mt-3 mb-3 sidebar-rodape"><small class="text-white-50" id="infoUsuario">Carregando...</small></div>
             </div>
-            <div class="col-md-10 p-4 dashboard-conteudo">
+            <div class="p-4 dashboard-conteudo">
                 <h2 class="fw-bold text-dark mb-4" id="tituloPagina">Novo Lançamento</h2>
                 <div class="dashboard-filtros" id="painelFiltroSidebar" style="display:none;">
                     <h6>Filtrar Lançamentos</h6>
@@ -55,6 +72,14 @@
                             <div class="col-md-4"><label class="form-label">Escolar</label><input class="form-control" type="number" id="vEscolar" step="0.01" value="0"></div>
                             <div class="col-md-4"><label class="form-label">VT</label><input class="form-control" type="number" id="vVt" step="0.01" value="0"></div>
                         </div>
+                        <div class="row mb-3" id="camposGratuidade">
+                            <div class="col-md-2"><label class="form-label small">IDOSO</label><input class="form-control" type="number" id="vIdoso" step="1" min="0" value="0"></div>
+                            <div class="col-md-2"><label class="form-label small">PNE</label><input class="form-control" type="number" id="vPne" step="1" min="0" value="0"></div>
+                            <div class="col-md-2"><label class="form-label small">PNE AC</label><input class="form-control" type="number" id="vPneAc" step="1" min="0" value="0"></div>
+                            <div class="col-md-2"><label class="form-label small">POLÍCIA</label><input class="form-control" type="number" id="vPolicia" step="1" min="0" value="0"></div>
+                            <div class="col-md-2"><label class="form-label small">CORREIO</label><input class="form-control" type="number" id="vCorreio" step="1" min="0" value="0"></div>
+                            <div class="col-md-2"><label class="form-label small">FUNC</label><input class="form-control" type="number" id="vFunc" step="1" min="0" value="0"></div>
+                        </div>
                         <div class="row mb-4">
                             <div class="col-md-6"><label class="fw-bold form-label">KM Rodado</label><input class="form-control" type="number" id="kmRodado" required="" step="0.01" value="0"></div>
                         </div>
@@ -76,6 +101,7 @@
                                     <th>Comum</th>
                                     <th>Escolar</th>
                                     <th>VT</th>
+                                    <th>Gratuidade</th>
                                     <th>KM</th>
                                     <th>Total R$</th>
                                     <th>R$ / km</th>
