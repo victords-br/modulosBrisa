@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guia de Estudo | Indicadores Financeiros</title>
+    <style>
+        :root {
+            --ink: #24332f;
+            --muted: #5d6c68;
+            --teal: #245b55;
+            --teal-light: #eaf3f1;
+            --amber: #9a6b16;
+            --amber-light: #fff5dc;
+            --red: #9d3434;
+            --red-light: #fff0ef;
+            --line: #dce5e2;
+            --paper: #ffffff;
+            --bg: #edf2f0;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            color: var(--ink);
+            background: var(--bg);
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 15px;
+            line-height: 1.62;
+        }
+
+        .documento {
+            width: min(100% - 32px, 960px);
+            margin: 28px auto;
+            padding: 54px 64px 64px;
+            background: var(--paper);
+            border: 1px solid #e6ece9;
+            border-radius: 14px;
+            box-shadow: 0 12px 38px rgba(30, 55, 49, 0.08);
+        }
+
+        .capa {
+            padding: 16px 0 30px;
+            border-bottom: 3px solid var(--teal);
+        }
+
+        .eyebrow {
+            color: var(--teal);
+            font-size: 0.77rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        h1 {
+            max-width: 760px;
+            margin: 12px 0 12px;
+            font-size: clamp(2rem, 5vw, 3rem);
+            line-height: 1.12;
+            letter-spacing: -0.035em;
+        }
+
+        .subtitulo {
+            max-width: 720px;
+            margin: 0;
+            color: var(--muted);
+            font-size: 1.12rem;
+        }
+
+        .meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            margin-top: 24px;
+        }
+
+        .meta span {
+            padding: 5px 10px;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        h2 {
+            margin: 42px 0 14px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--line);
+            color: var(--teal);
+            font-size: 1.55rem;
+            line-height: 1.25;
+        }
+
+        h3 {
+            margin: 26px 0 8px;
+            color: #304943;
+            font-size: 1.12rem;
+        }
+
+        h4 {
+            margin: 18px 0 6px;
+            color: #435650;
+            font-size: 1rem;
+        }
+
+        p { margin: 9px 0; }
+        ul, ol { padding-left: 24px; }
+        li { margin: 5px 0; }
+        strong { color: #263c36; }
+
+        a { color: var(--teal); }
+
+        .sumario {
+            margin: 26px 0 34px;
+            padding: 20px 24px;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            background: #fbfdfc;
+        }
+
+        .sumario h2 {
+            margin: 0 0 10px;
+            padding: 0;
+            border: 0;
+            font-size: 1.2rem;
+        }
+
+        .sumario ol {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 2px 28px;
+            margin: 0;
+        }
+
+        .caixa {
+            margin: 18px 0;
+            padding: 15px 18px;
+            border-left: 4px solid var(--teal);
+            border-radius: 5px;
+            background: var(--teal-light);
+        }
+
+        .caixa.atencao {
+            border-left-color: var(--amber);
+            background: var(--amber-light);
+        }
+
+        .caixa.alerta {
+            border-left-color: var(--red);
+            background: var(--red-light);
+        }
+
+        .caixa > :first-child { margin-top: 0; }
+        .caixa > :last-child { margin-bottom: 0; }
+
+        .passos {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+            margin: 18px 0;
+        }
+
+        .passo {
+            min-height: 102px;
+            padding: 13px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: #fbfdfc;
+        }
+
+        .passo b {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--teal);
+        }
+
+        table {
+            width: 100%;
+            margin: 16px 0 22px;
+            border-collapse: collapse;
+            font-size: 0.91rem;
+        }
+
+        th, td {
+            padding: 9px 10px;
+            border: 1px solid var(--line);
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #eff5f3;
+            color: #2f4942;
+            font-weight: 700;
+        }
+
+        .formula {
+            margin: 14px 0;
+            padding: 14px 18px;
+            border: 1px solid #d8e6e1;
+            border-radius: 8px;
+            background: #f7fbf9;
+            font-family: "Courier New", monospace;
+            font-size: 0.97rem;
+            overflow-wrap: anywhere;
+        }
+
+        .formula strong {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--teal);
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .exemplo {
+            margin: 15px 0;
+            padding: 16px 18px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+        }
+
+        .exemplo h4 { margin-top: 0; }
+
+        .passo-a-passo {
+            margin: 10px 0 0;
+            padding: 0;
+            list-style: none;
+            counter-reset: calculo;
+        }
+
+        .passo-a-passo li {
+            position: relative;
+            margin: 8px 0;
+            padding-left: 34px;
+            counter-increment: calculo;
+        }
+
+        .passo-a-passo li::before {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 23px;
+            height: 23px;
+            border-radius: 50%;
+            background: var(--teal);
+            color: white;
+            content: counter(calculo);
+            font-size: 0.8rem;
+            font-weight: 700;
+            line-height: 23px;
+            text-align: center;
+        }
+
+        .mini-card {
+            margin: 13px 0;
+            padding: 14px 16px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+        }
+
+        .mini-card h3 { margin-top: 0; }
+
+        .tag {
+            display: inline-block;
+            margin: 2px 4px 2px 0;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #edf3f1;
+            color: #425b54;
+            font-size: 0.77rem;
+            font-weight: 700;
+        }
+
+        .rodape {
+            margin-top: 46px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            font-size: 0.82rem;
+        }
+
+        @media (max-width: 700px) {
+            .documento {
+                width: 100%;
+                margin: 0;
+                padding: 30px 22px 40px;
+                border: 0;
+                border-radius: 0;
+            }
+
+            .sumario ol { grid-template-columns: 1fr; }
+            .passos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            table { display: block; overflow-x: auto; }
+        }
+
+        @media print {
+            @page { size: A4; margin: 17mm 16mm; }
+            body { background: white; font-size: 10.5pt; }
+            .documento {
+                width: auto;
+                margin: 0;
+                padding: 0;
+                border: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+            h2 { break-after: avoid; }
+            h3, h4 { break-after: avoid; }
+            .caixa, .exemplo, .mini-card, .formula { break-inside: avoid; }
+            a { color: inherit; text-decoration: none; }
+            .sumario { break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+<main class="documento">
+    <header class="capa">
+        <div class="eyebrow">Controle Financeiro · material de estudo</div>
+        <h1>Como o painel transforma lançamentos em indicadores</h1>
+        <p class="subtitulo">Um guia passo a passo sobre os dados, a matemática, os gráficos e a auditoria da grade operacional.</p>
+        <div class="meta">
+            <span>Guia didático</span>
+            <span>Administração e TI</span>
+            <span>Versão: dezembro de 2026</span>
+        </div>
+    </header>
+
+    <nav class="sumario" aria-label="Sumário">
+        <h2>Neste guia</h2>
+        <ol>
+            <li><a href="#visao-geral">Visão geral</a></li>
+            <li><a href="#dados">Quais dados entram</a></li>
+            <li><a href="#preparacao">Preparação dos dados</a></li>
+            <li><a href="#matematica">Matemática dos indicadores</a></li>
+            <li><a href="#graficos">Como ler os gráficos</a></li>
+            <li><a href="#auditoria">Auditoria da grade</a></li>
+            <li><a href="#confiabilidade">Confiabilidade e limites</a></li>
+            <li><a href="#exercicios">Exercícios resolvidos</a></li>
+            <li><a href="#apresentacao">Como explicar à liderança</a></li>
+            <li><a href="#glossario">Glossário</a></li>
+        </ol>
+    </nav>
+
+    <section id="visao-geral">
+        <h2>1. Visão geral</h2>
+        <p>O painel responde perguntas de gestão usando os lançamentos financeiros por viagem. Ele não “adivinha” os números: recebe registros do Supabase, prepara uma base de análise, agrupa os dados por linha ou por hora e aplica fórmulas definidas.</p>
+        <div class="passos">
+            <div class="passo"><b>1 · Selecionar</b>Escolher o período de operação analisado.</div>
+            <div class="passo"><b>2 · Preparar</b>Resolver a prioridade entre modelos e retirar registros totalmente vazios.</div>
+            <div class="passo"><b>3 · Agregar</b>Somar passageiros, KM e valores por período, linha ou hora.</div>
+            <div class="passo"><b>4 · Interpretar</b>Mostrar KPIs, comparações, gráficos e alertas de auditoria.</div>
+        </div>
+        <div class="caixa">
+            <strong>Ideia central:</strong> os indicadores descrevem os lançamentos registrados no sistema. A auditoria compara esses registros com a grade cadastrada, ajudando a encontrar lacunas. Uma lacuna não prova, sozinha, se a viagem ocorreu ou não: essa confirmação depende da operação.
+        </div>
+    </section>
+
+    <section id="dados">
+        <h2>2. Quais dados entram nos cálculos</h2>
+        <p>Para entender um indicador, primeiro é preciso distinguir <strong>quantidade de passageiros</strong>, <strong>quilometragem</strong> e <strong>valores em reais</strong>. São medidas diferentes e não devem ser somadas entre si.</p>
+        <table>
+            <thead>
+                <tr><th>Campo/medida</th><th>O que representa</th><th>Como é usado</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Motorista (quantidade)</td><td>Quantidade de passageiros registrada nesse campo.</td><td>Entra na soma de passageiros como quantidade, não como valor em R$.</td></tr>
+                <tr><td>Comum, Escolar e VT</td><td>Passageiros por categoria tarifária.</td><td>Entram na quantidade total e na composição de passageiros.</td></tr>
+                <tr><td>Gratuidade total</td><td>Quantidade total de passageiros gratuitos.</td><td>Entra no total de passageiros e no numerador do percentual de gratuidade.</td></tr>
+                <tr><td>Excesso (R$)</td><td>Valor financeiro em reais.</td><td>Entra no total financeiro, mas não na contagem de passageiros.</td></tr>
+                <tr><td>KM rodado</td><td>Quilometragem registrada no lançamento.</td><td>É o denominador do indicador passageiros por KM.</td></tr>
+                <tr><td>Total financeiro</td><td><code>valor_total = valor_city + valor_garagem + valor_excesso</code>.</td><td>Usado para totais em R$, valor por KM e valor por passageiro.</td></tr>
+                <tr><td>Data de operação</td><td>Dia em que o serviço ocorreu (<code>data_op</code>).</td><td>Define o filtro do painel, mesmo que o lançamento tenha sido digitado depois.</td></tr>
+                <tr><td>Horário de saída</td><td>Hora de início/saída registrada para a viagem.</td><td>Usada para agrupar os gráficos por hora do dia e conferir a grade.</td></tr>
+            </tbody>
+        </table>
+        <div class="caixa atencao">
+            <strong>Não confundir:</strong> passageiro é uma quantidade de pessoas; receita/total financeiro é dinheiro; KM é distância. A fórmula de passageiros exclui “Excesso (R$)” justamente porque reais não são pessoas.
+        </div>
+    </section>
+
+    <section id="preparacao">
+        <h2>3. Preparação dos dados</h2>
+        <h3>3.1 Período inclusivo</h3>
+        <p>O painel considera os registros cuja <code>data_op</code> esteja entre a data inicial e a data final, incluindo as duas datas. A data de digitação não altera o dia de operação analisado.</p>
+
+        <h3>3.2 Modelo novo e modelo antigo</h3>
+        <p>O modelo novo vincula o lançamento a um trecho da grade operacional por <code>horario_operacao_id</code>. Registros antigos podem estar ligados a uma escala ou possuir apenas data, linha e hora.</p>
+        <ul>
+            <li>O registro novo da grade é usado quando identifica o trecho.</li>
+            <li>Um lançamento antigo só é substituído automaticamente quando data, linha e hora de saída levam a um único trecho da grade e existe um registro novo nesse mesmo horário.</li>
+            <li>Quando a correspondência é ambígua, o registro antigo é preservado e a auditoria sinaliza para revisão, em vez de descartá-lo ou sugerir outro lançamento sem confirmação.</li>
+        </ul>
+
+        <h3>3.3 Filtro de registros totalmente vazios</h3>
+        <p>Depois da seleção do modelo, uma viagem é retirada dos cálculos principais somente quando as três condições são verdadeiras:</p>
+        <div class="formula">passageiros = 0 <strong>E</strong> KM = 0 <strong>E</strong> total financeiro = R$ 0</div>
+        <p>Um registro com zero passageiros, mas KM positivo, permanece na análise. Isso pode representar uma viagem que rodou sem passageiros; também pode indicar que faltou preencher a quantidade. O painel não consegue distinguir esses casos sem uma conferência operacional.</p>
+
+        <h3>3.4 O que significa “viagem lançada”</h3>
+        <p>O KPI conta linhas de lançamento que permaneceram na base filtrada. Portanto, “viagens lançadas” não significa necessariamente “todas as viagens previstas na grade”. Horários sem qualquer registro só aparecem quando a auditoria compara os lançamentos com a grade.</p>
+    </section>
+
+    <section id="matematica">
+        <h2>4. Matemática dos indicadores</h2>
+        <p>Considere uma viagem identificada pelo índice <em>i</em>. As letras representam quantidades ou valores daquela viagem.</p>
+
+        <h3>4.1 Passageiros por viagem</h3>
+        <div class="formula">
+            <strong>Passageiros da viagem i (P<sub>i</sub>)</strong>
+            P<sub>i</sub> = Motorista<sub>i</sub> + Comum<sub>i</sub> + Escolar<sub>i</sub> + VT<sub>i</sub> + Gratuidade<sub>i</sub>
+        </div>
+        <p>O total do período é a soma dos passageiros de todas as viagens consideradas:</p>
+        <div class="formula"><strong>Total de passageiros (P)</strong>P = &Sigma; P<sub>i</sub></div>
+
+        <h3>4.2 Aproveitamento: passageiros por KM</h3>
+        <div class="formula">
+            <strong>Aproveitamento geral ou da linha</strong>
+            Passageiros por KM = passageiros totais &divide; KM total
+        </div>
+        <p>Por linha, a fórmula é <code>Σ passageiros da linha ÷ Σ KM da linha</code>. Não é a média simples dos índices de cada viagem. Assim, uma viagem de 10 KM pesa menos no resultado da linha do que uma de 100 KM, porque percorreu menos distância.</p>
+
+        <h3>4.3 Percentual de gratuidade</h3>
+        <div class="formula">
+            <strong>Participação da gratuidade</strong>
+            % Gratuidade = (passageiros gratuitos &divide; passageiros totais) &times; 100
+        </div>
+        <p>O cálculo é realizado para o período total e também para cada linha. Se a linha tiver 95 passageiros gratuitos entre 287 passageiros no total, então <code>95 ÷ 287 × 100 = 33,10%</code>.</p>
+
+        <h3>4.4 Média de passageiros por viagem</h3>
+        <div class="formula">
+            <strong>Média de passageiros</strong>
+            Média = passageiros totais &divide; quantidade de viagens lançadas
+        </div>
+        <p>O painel ordena as linhas por essa média crescente para destacar as menores. É um indicador de triagem de possível baixa demanda, não uma decisão automática para aumentar ou reduzir oferta.</p>
+
+        <h3>4.5 Quilometragem média por viagem</h3>
+        <div class="formula">
+            <strong>KM médio</strong>
+            KM médio por viagem = KM total &divide; quantidade de viagens lançadas
+        </div>
+
+        <h3>4.6 Total financeiro e razões em reais</h3>
+        <div class="formula">
+            <strong>Total financeiro</strong>
+            R = &Sigma; valor_total<sub>i</sub>, em que valor_total<sub>i</sub> = valor_city<sub>i</sub> + valor_garagem<sub>i</sub> + valor_excesso<sub>i</sub>
+        </div>
+        <div class="formula">
+            <strong>Total financeiro por KM</strong>
+            R$ por KM = total financeiro &divide; KM total
+        </div>
+        <div class="formula">
+            <strong>Total por passageiro</strong>
+            Total por passageiro = total financeiro &divide; passageiros totais
+        </div>
+        <div class="caixa atencao">
+            O valor por passageiro não é a tarifa média paga. O numerador soma componentes financeiros de natureza diferente, incluindo garagem e excesso; o denominador também inclui gratuidades e a quantidade registrada em Motorista. Por isso o painel usa o nome “Total por passageiro”.
+        </div>
+
+        <h3>4.7 Exemplo completo de uma viagem</h3>
+        <div class="exemplo">
+            <h4>Dados hipotéticos</h4>
+            <p>Motorista = 2; Comum = 30; Escolar = 4; VT = 10; Gratuidade = 5; KM = 30; Total financeiro = R$ 248,60.</p>
+            <ol class="passo-a-passo">
+                <li><strong>Somar as quantidades:</strong> 2 + 30 + 4 + 10 + 5 = <strong>51 passageiros</strong>.</li>
+                <li><strong>Calcular o aproveitamento:</strong> 51 ÷ 30 = <strong>1,70 passageiro por KM</strong>.</li>
+                <li><strong>Calcular o total por passageiro:</strong> R$ 248,60 ÷ 51 = aproximadamente <strong>R$ 4,87</strong>.</li>
+                <li><strong>Conferir o Excesso:</strong> ele já pode fazer parte do total financeiro informado, mas não soma passageiros.</li>
+            </ol>
+            <p>Este exemplo é didático; não representa uma linha ou viagem real.</p>
+        </div>
+
+        <h3>4.8 Por que a razão da linha é ponderada pela distância</h3>
+        <div class="exemplo">
+            <h4>Duas viagens da mesma linha</h4>
+            <p>Viagem A: 50 passageiros em 10 KM (5 pax/KM). Viagem B: 20 passageiros em 20 KM (1 pax/KM).</p>
+            <p><strong>Resultado correto da linha:</strong> (50 + 20) ÷ (10 + 20) = 70 ÷ 30 = <strong>2,33 pax/KM</strong>.</p>
+            <p>A média simples dos dois índices seria (5 + 1) ÷ 2 = 3 pax/KM, mas daria o mesmo peso a viagens de distâncias diferentes. O painel usa a razão entre os totais, 2,33.</p>
+        </div>
+    </section>
+
+    <section id="graficos">
+        <h2>5. Como ler os KPIs e gráficos</h2>
+        <div class="mini-card">
+            <h3>KPIs do topo</h3>
+            <ul>
+                <li><strong>Viagens lançadas:</strong> registros válidos incluídos após as regras de modelo e de linhas totalmente vazias.</li>
+                <li><strong>Passageiros:</strong> soma de Motorista + Comum + Escolar + VT + Gratuidade.</li>
+                <li><strong>Gratuidade:</strong> quantidade gratuita e sua porcentagem entre todos os passageiros.</li>
+                <li><strong>KM rodado:</strong> soma de <code>km_rodado</code> e média por viagem lançada.</li>
+                <li><strong>Total financeiro:</strong> soma dos totais financeiros; abaixo aparece o total por passageiro.</li>
+                <li><strong>Aproveitamento geral:</strong> passageiros totais divididos por KM total.</li>
+                <li><strong>Total financeiro por KM:</strong> total financeiro dividido por KM.</li>
+            </ul>
+        </div>
+
+        <div class="mini-card">
+            <h3>1 · Ranking de aproveitamento por linha</h3>
+            <p><strong>O que mostra:</strong> as 10 linhas com maior razão passageiros/KM; a primeira barra recebe destaque.</p>
+            <p><strong>Como ler:</strong> uma barra maior representa mais passageiros registrados por KM no período. O tooltip informa passageiros e KM da linha.</p>
+            <p><strong>Cuidado:</strong> a taxa depende da quilometragem lançada e da cobertura dos horários. Não mede, sozinha, lucro, lotação do veículo ou qualidade do serviço.</p>
+        </div>
+
+        <div class="mini-card">
+            <h3>2 · Composição de passageiros</h3>
+            <p><strong>O que mostra:</strong> gráfico de rosca com as somas de Comum, Motorista, Escolar, VT e Gratuidade no período.</p>
+            <p><strong>Como ler:</strong> cada fatia é uma quantidade; o tooltip também mostra sua porcentagem do total de passageiros.</p>
+            <p><strong>Cuidado:</strong> este gráfico não apresenta valores em reais. “Motorista” é usado como quantidade de pessoas, conforme a regra do sistema.</p>
+        </div>
+
+        <div class="mini-card">
+            <h3>3 · Linhas para investigar possível baixa demanda</h3>
+            <p><strong>O que mostra:</strong> até 10 linhas em ordem crescente de média de passageiros por viagem. A primeira é a menor média encontrada.</p>
+            <p><strong>Como ler:</strong> menor média é um sinal para investigar. Antes de propor mais ou menos viagens, compare capacidade do veículo, horários, custos, distância, ocupação por trecho e sazonalidade.</p>
+            <p><strong>Conclusão correta:</strong> “esta linha merece investigação de demanda”, e não “está comprovado que precisa de aumento de oferta”.</p>
+        </div>
+
+        <div class="mini-card">
+            <h3>4 · Aproveitamento por horário</h3>
+            <p><strong>O que mostra:</strong> uma linha com passageiros/KM por hora do dia, agregando as viagens do período. A leitura executiva lista até os três menores índices.</p>
+            <p><strong>Como ler:</strong> um ponto mais baixo indica menor relação agregada de passageiros por KM naquele grupo de hora.</p>
+            <p><strong>Faixa horária:</strong> o sistema usa somente a parte da hora de <code>hora_inicio</code>. Assim, 06:10 e 06:50 entram juntas no grupo <strong>06h</strong>.</p>
+            <p><strong>Cuidado:</strong> o gráfico soma dias diferentes; se uma hora teve mais dias ou mais viagens lançadas, a quantidade de observações pode ser diferente das demais.</p>
+        </div>
+
+        <div class="mini-card">
+            <h3>Mapa de calor · linha × hora</h3>
+            <p><strong>O que mostra:</strong> passageiros somados para cada combinação de linha e hora cheia. Quanto mais escura a célula, maior o volume absoluto registrado.</p>
+            <p><strong>Não confundir com eficiência:</strong> o mapa apresenta quantidade, não passageiros/KM. Uma célula clara pode indicar poucas viagens registradas naquela combinação, e não necessariamente baixa ocupação.</p>
+        </div>
+    </section>
+
+    <section id="auditoria">
+        <h2>6. Auditoria automática da grade</h2>
+        <p>Ao clicar no card de auditoria, o sistema constrói os horários esperados para cada data do período, usando o tipo de dia (útil, sábado ou domingo) e a grade operacional cadastrada. Em seguida, procura lançamentos que correspondam a cada trecho.</p>
+        <table>
+            <thead>
+                <tr><th>Status</th><th>Regra</th><th>Próximo passo</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><span class="tag">PREENCHIDO</span></td><td>Existe registro e pelo menos passageiros, KM ou total financeiro é diferente de zero.</td><td>Nenhuma correção automática é sugerida.</td></tr>
+                <tr><td><span class="tag">SEM LANÇAMENTO</span></td><td>Não foi localizado registro da grade nem lançamento antigo que corresponda sem ambiguidade ao trecho.</td><td>Abrir data e linha, conferir a operação e preencher.</td></tr>
+                <tr><td><span class="tag">LANÇADO VAZIO</span></td><td>Existe registro, mas passageiros = 0, KM = 0 e total financeiro = R$ 0.</td><td>Verificar se foi salvo sem informação e completar se necessário.</td></tr>
+                <tr><td><span class="tag">REVISAR LEGADO</span></td><td>Um ou mais registros antigos podem corresponder a vários trechos ou há duplicidade na mesma saída.</td><td>Revisar manualmente antes de criar novos registros para evitar duplicidade.</td></tr>
+                <tr><td><span class="tag">DIA SEM GRADE</span></td><td>Não há horários cadastrados para aquele tipo de dia.</td><td>O dia é separado e não é contado como horário faltante.</td></tr>
+            </tbody>
+        </table>
+        <h3>6.1 Como corrigir uma pendência</h3>
+        <ol>
+            <li>Defina o período no painel e clique em <strong>Auditoria automática da grade</strong>.</li>
+            <li>Abra o grupo pela data e linha que deseja conferir.</li>
+            <li>Clique em <strong>Abrir para corrigir</strong>. O Financeiro recebe a data e a linha preenchidas.</li>
+            <li>Confira os dados existentes e preencha apenas os horários pendentes.</li>
+            <li>Se uma viagem realmente ocorreu sem passageiros, marque explicitamente a caixa <strong>Incluir</strong> na linha correspondente.</li>
+            <li>Clique em <strong>Salvar somente trechos alterados</strong>. As demais linhas não são enviadas.</li>
+            <li>Use <strong>Voltar à auditoria</strong> para retornar ao mesmo período e atualizar o resultado.</li>
+        </ol>
+        <div class="caixa">
+            A tela de correção foi protegida para não salvar toda a grade vazia por acidente. O link também carrega a linha pelo seu identificador interno, não pelo número visível da linha.
+        </div>
+
+        <h3>6.2 Exemplo real já conferido</h3>
+        <p>Na análise dos dados da operação de <strong>23/11/2026</strong>, a grade continha 182 horários previstos. Foram encontrados 145 horários com informação e 37 sem informação: 20 sem lançamento e 17 lançados vazios. Isso corresponde a <strong>20,3% dos horários previstos daquele dia</strong>.</p>
+        <div class="caixa atencao">
+            Esse resultado se refere somente a 23/11/2026; não deve ser apresentado como percentual de todo o mês. É um exemplo de como uma falha de preenchimento pode afetar indicadores agregados.
+        </div>
+    </section>
+
+    <section id="confiabilidade">
+        <h2>7. Confiabilidade: o que o painel pode e não pode afirmar</h2>
+        <h3>O que ele pode afirmar</h3>
+        <ul>
+            <li>Qual foi a soma dos campos registrados para o período escolhido.</li>
+            <li>Qual linha teve maior razão passageiros/KM entre os lançamentos considerados.</li>
+            <li>Qual linha teve maior percentual registrado de gratuidade.</li>
+            <li>Quais linhas e grupos de hora tiveram as menores razões ou médias calculadas.</li>
+            <li>Quais trechos da grade não têm lançamento correspondente ou têm lançamento totalmente vazio, dentro das regras da auditoria.</li>
+        </ul>
+        <h3>O que ele não pode afirmar sem outras fontes</h3>
+        <ul>
+            <li>Que toda viagem prevista realmente aconteceu.</li>
+            <li>Que toda viagem que aconteceu foi lançada com os dados corretos.</li>
+            <li>Que uma linha precisa definitivamente de mais oferta só porque teve menos passageiros por viagem.</li>
+            <li>Que o ranking de passageiros/KM representa lucro, lotação por trecho ou qualidade percebida.</li>
+            <li>Que dias sem grade cadastrada foram dias sem operação.</li>
+        </ul>
+        <div class="caixa alerta">
+            <strong>Regra de apresentação:</strong> trate os resultados como “indicadores calculados a partir dos lançamentos registrados”. Para decisões definitivas, confirme a cobertura da grade, os registros vazios, as correspondências antigas e os dados de operação.
+        </div>
+        <h3>Checklist antes de apresentar</h3>
+        <ol>
+            <li>Confirme se o período do filtro é o período de operação desejado.</li>
+            <li>Execute a auditoria e registre quantos horários ficaram sem lançamento, vazios, ambíguos ou sem grade.</li>
+            <li>Corrija pendências conhecidas e rode a auditoria novamente.</li>
+            <li>Compare linhas com quantidades de viagens e KM suficientes; uma linha com poucas viagens pode oscilar muito.</li>
+            <li>Apresente a recomendação de demanda como hipótese a verificar, junto de capacidade, custos e oferta.</li>
+            <li>Informe o período, as ressalvas e a origem dos dados no material da reunião.</li>
+        </ol>
+    </section>
+
+    <section id="exercicios">
+        <h2>8. Exercícios resolvidos</h2>
+        <div class="exemplo">
+            <h4>Exercício 1 · Percentual de gratuidade</h4>
+            <p>Uma linha registrou 287 passageiros, sendo 95 gratuitos. Qual é o percentual?</p>
+            <p><strong>Resolução:</strong> 95 ÷ 287 × 100 = 33,101...%. Arredondando para duas casas: <strong>33,10%</strong>.</p>
+        </div>
+        <div class="exemplo">
+            <h4>Exercício 2 · Aproveitamento por KM</h4>
+            <p>Uma linha registrou 1.200 passageiros em 600 KM no período. Qual é o aproveitamento?</p>
+            <p><strong>Resolução:</strong> 1.200 ÷ 600 = <strong>2 passageiros por KM</strong>.</p>
+        </div>
+        <div class="exemplo">
+            <h4>Exercício 3 · Média por viagem</h4>
+            <p>A mesma linha teve 1.200 passageiros distribuídos em 40 viagens lançadas.</p>
+            <p><strong>Resolução:</strong> 1.200 ÷ 40 = <strong>30 passageiros por viagem</strong>.</p>
+            <p>Esse resultado descreve a média. Não informa quantos passageiros estavam em cada trecho nem a lotação máxima do veículo.</p>
+        </div>
+        <div class="exemplo">
+            <h4>Exercício 4 · Classificação da auditoria</h4>
+            <p>Um horário tem lançamento, mas passageiros = 0, KM = 0 e total financeiro = R$ 0.</p>
+            <p><strong>Resposta:</strong> “LANÇADO VAZIO”. Se nenhum registro for localizado, a classificação será “SEM LANÇAMENTO”. Se houver dados mas correspondência antiga não única, será “REVISAR LEGADO”.</p>
+        </div>
+    </section>
+
+    <section id="apresentacao">
+        <h2>9. Como explicar os resultados à liderança</h2>
+        <div class="caixa">
+            <p><strong>Modelo de fala:</strong></p>
+            <p>“Este painel resume os lançamentos do período de [data inicial] a [data final]. O aproveitamento é calculado como passageiros divididos pelo KM registrado; a gratuidade é a proporção de passageiros gratuitos sobre o total. Também conferimos os horários previstos na grade para identificar registros ausentes ou vazios. Os resultados orientam a investigação, mas a recomendação de oferta precisa ser confirmada com capacidade, custos e dados da operação.”</p>
+        </div>
+        <p>Complete a apresentação com os resultados da auditoria do período. Se houver pendências, informe sua quantidade e não trate a comparação como definitiva até que as datas críticas sejam conferidas.</p>
+    </section>
+
+    <section id="glossario">
+        <h2>10. Glossário</h2>
+        <table>
+            <thead><tr><th>Termo</th><th>Significado neste painel</th></tr></thead>
+            <tbody>
+                <tr><td>Indicador/KPI</td><td>Medida resumida usada para acompanhar um aspecto da operação.</td></tr>
+                <tr><td>Passageiros por KM</td><td>Razão entre a quantidade de passageiros e a quilometragem registrada.</td></tr>
+                <tr><td>Agregação</td><td>Combinação de vários registros por soma, contagem ou razão para formar um resultado por período, linha ou hora.</td></tr>
+                <tr><td>Denominador</td><td>Valor pelo qual se divide. Ex.: no pax/KM, o denominador é o KM.</td></tr>
+                <tr><td>Razão ponderada</td><td>Razão entre totais (Σ passageiros ÷ Σ KM), em vez da média simples das razões de cada viagem.</td></tr>
+                <tr><td>Grade operacional</td><td>Cadastro dos trechos e horários previstos por linha e tipo de dia.</td></tr>
+                <tr><td>Lançamento vazio</td><td>Registro existente com passageiros, KM e total financeiro todos iguais a zero.</td></tr>
+                <tr><td>Correspondência ambígua</td><td>Quando os dados antigos não permitem identificar com segurança um único trecho da grade.</td></tr>
+                <tr><td>Data de operação</td><td>Data em que o serviço ocorreu, usada como referência para o período do painel.</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <footer class="rodape">
+        <p><strong>Referências técnicas:</strong> <code>supabase/indicadores_financeiros.sql</code> (RPCs e fórmulas), <code>assets/js/indicadores.js</code> (KPIs, textos e gráficos), <code>indicadores.html</code> (interface da auditoria) e <code>assets/js/dashboard.js</code> (correção histórica).</p>
+        <p>Material didático do módulo Controle Financeiro · Brisa Transporte.</p>
+    </footer>
+</main>
+</body>
+</html>

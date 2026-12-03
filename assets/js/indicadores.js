@@ -1,6 +1,6 @@
 // Painel de Indicadores Gerenciais (Controle Financeiro)
 // Acesso restrito aos setores Administração e TI (frontend via accessControl.js e backend via RPC).
-// Fonte de dados: RPC public.obter_indicadores_financeiros(p_data_inicio, p_data_fim).
+// Fonte de dados: RPC public.obter_indicadores_consolidados(p_data_inicio, p_data_fim).
 
 document.addEventListener('DOMContentLoaded', async () => {
     if (typeof window.supabaseClient === 'undefined') {
@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const elDataInicio = document.getElementById('dataInicio');
     const elDataFim = document.getElementById('dataFim');
+    const elLinha = document.getElementById('linhaIndicador');
     const elSelo = document.getElementById('seloPeriodo');
     const elStatus = document.getElementById('statusIndicadores');
     const elAviso = document.getElementById('avisoIndicadores');
@@ -63,6 +64,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         "'": '&#39;'
     })[caractere]);
 
+    async function carregarLinhasFiltro() {
+        const { data, error } = await window.supabaseClient
+            .from('linhas')
+            .select('id, nome')
+            .order('nome');
+        if (error) throw error;
+
+        (data || []).forEach(linha => {
+            const opcao = document.createElement('option');
+            opcao.value = String(linha.id);
+            opcao.textContent = linha.nome;
+            elLinha.appendChild(opcao);
+        });
+
+        const linhaUrl = parametrosPagina.get('linha_id');
+        if (linhaUrl && [...elLinha.options].some(opcao => opcao.value === linhaUrl)) {
+            elLinha.value = linhaUrl;
+        }
+    }
+
     // ------------------------------------------------------------------ inicialização do período
     const hoje = new Date();
     const primeiroDiaMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
@@ -80,7 +101,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // ------------------------------------------------------------------ carga de dados
-    async function carregar(inicio, fim) {
+    async function carregar(inicio, fim, linhaId = elLinha.value || null) {
         if (carregando) return;
         carregando = true;
         elStatus.textContent = 'Carregando indicadores...';
@@ -90,10 +111,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         let data;
         let error;
         try {
-            ({ data, error } = await window.supabaseClient.rpc('obter_indicadores_financeiros', {
+            ({ data, error } = await window.supabaseClient.rpc('obter_indicadores_consolidados_por_linha', {
                 p_data_inicio: inicio,
-                p_data_fim: fim
+                p_data_fim: fim,
+                p_linha_id: linhaId ? Number(linhaId) : null
             }));
+            if (error?.code === 'PGRST202' && /obter_indicadores_consolidados_por_linha/.test(error.message || '') && !linhaId) {
+                ({ data, error } = await window.supabaseClient.rpc('obter_indicadores_consolidados', {
+                    p_data_inicio: inicio,
+                    p_data_fim: fim
+                }));
+                if (error?.code === 'PGRST202' && /obter_indicadores_consolidados/.test(error.message || '')) {
+                    ({ data, error } = await window.supabaseClient.rpc('obter_indicadores_financeiros', {
+                        p_data_inicio: inicio, p_data_fim: fim
+                    }));
+                }
+            }
+            if (!error && (data?.fonte !== 'financeiro_v1' || data.conferencia?.totais_consistentes !== true)) {
+                throw new Error('Os totais da fonte financeira não passaram na conferência.');
+            }
         } catch (falha) {
             console.error('Falha inesperada ao consultar indicadores:', falha);
             error = falha;
@@ -103,8 +139,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (error) {
             console.error('Falha ao carregar indicadores:', error);
-            let mensagem = 'Não foi possível carregar os indicadores. Confirme se a migração indicadores_financeiros.sql foi executada no Supabase.';
-            if (error.code === 'PGRST202' || /obter_indicadores_financeiros/i.test(error.message || '')) {
+            let mensagem = 'Não foi possível carregar e validar os indicadores. Confira a implantação de financeiro_fonte_unica.sql no Supabase.';
+            if (error.code === 'PGRST202' && linhaId) {
+                mensagem = 'O filtro por linha ainda não foi ativado no Supabase. Execute a versão atualizada de supabase/financeiro_fonte_unica.sql e atualize o schema cache da API.';
+            } else if (error.code === 'PGRST202' || /obter_indicadores_financeiros/i.test(error.message || '')) {
                 mensagem = 'A RPC dos indicadores não foi encontrada no Supabase. Execute o arquivo supabase/indicadores_financeiros.sql no SQL Editor do projeto. Depois, recarregue esta página; se o erro persistir, atualize o schema cache da API no Supabase.';
             } else if (error.code === '42501' || /Administra/i.test(error.message || '')) {
                 mensagem = 'Apenas os setores Administração e TI podem visualizar os indicadores.';
@@ -115,10 +153,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        renderizar(data || {});
+        renderizar(data || {}, linhaId);
     }
 
-    function renderizar(dados) {
+    function renderizar(dados, linhaId = null) {
         const resumo = dados.resumo || {};
         const porLinha = Array.isArray(dados.por_linha) ? dados.por_linha : [];
         const porHora = Array.isArray(dados.por_hora) ? dados.por_hora : [];
@@ -126,14 +164,31 @@ document.addEventListener('DOMContentLoaded', async () => {
         const composicao = dados.composicao || {};
         const periodo = dados.periodo || {};
 
-        document.getElementById('painelIndicadores').hidden = !resumo.viagens;
-        elSelo.textContent = periodo.inicio
+        const temRegistros = dados.fonte === 'financeiro_v1'
+            ? Number(dados.conferencia?.incluidos || 0) > 0 : Number(resumo.viagens || 0) > 0;
+        document.getElementById('painelIndicadores').hidden = !temRegistros;
+        const nomeLinha = linhaId ? elLinha.selectedOptions[0]?.textContent : null;
+        elSelo.textContent = `${periodo.inicio
             ? `Período: ${dataInputParaBR(periodo.inicio)} a ${dataInputParaBR(periodo.fim)}`
-            : 'Período: —';
+            : 'Período: —'}${nomeLinha ? ` · Linha: ${nomeLinha}` : ' · Todas as linhas'}`;
         elStatus.textContent = '';
+        const avisos = [];
+        if (dados.fonte !== 'financeiro_v1') {
+            avisos.push('Fonte única ainda não ativada. Estes indicadores usam as regras anteriores e podem divergir da listagem. Execute financeiro_fonte_unica.sql e atualize a página.');
+        } else {
+            elStatus.textContent = `Fonte única: financeiro_v1. ${fmtInt.format(dados.conferencia?.substituidos || 0)} registro(s) substituído(s) nos totais.`;
+            if (Number(dados.conferencia?.pendentes || 0) > 0) {
+                avisos.push(`${fmtInt.format(dados.conferencia.pendentes)} registro(s) antigo(s) com correspondência pendente foram preservados nos totais. Os resultados exigem revisão e podem conter sobreposição.`);
+            }
+            if (Number(resumo.km_pendente || 0) > 0) {
+                avisos.push(`${fmtInt.format(resumo.km_pendente)} registro(s) histórico(s) sem KM informado. Os passageiros e valores foram preservados, mas a realização e as métricas por KM precisam de conferência.`);
+            }
+        }
+        elAviso.textContent = avisos.join(' ');
+        elAviso.hidden = avisos.length === 0;
 
-        if (!resumo.viagens) {
-            elAviso.textContent = 'Nenhum lançamento encontrado no período selecionado.';
+        if (!temRegistros) {
+            elAviso.textContent = ['Nenhum registro incluído no período selecionado.', ...avisos].join(' ');
             elAviso.hidden = false;
             ['kpis', 'insights', 'mapaCalor'].forEach(id => {
                 const el = document.getElementById(id);
@@ -168,14 +223,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderizarKpis(r) {
         const alvo = document.getElementById('kpis');
         alvo.innerHTML = [
-            kpiCard('Viagens lançadas', fmtInt.format(r.viagens), `${fmtInt.format(r.linhas)} linhas`),
-            kpiCard('Passageiros', fmtInt.format(r.passageiros), `${fmtDec.format(r.media_passageiros_viagem)} por viagem`),
+            kpiCard(r.improdutivas !== undefined ? 'Viagens realizadas' : 'Viagens lançadas', fmtInt.format(r.viagens), `${fmtInt.format(r.linhas)} linhas`),
+            kpiCard('Passageiros', fmtInt.format(r.passageiros), `${fmtDec.format(r.media_passageiros_viagem)} por viagem${r.improdutivas !== undefined ? ' com KM informado' : ''}`),
             kpiCard('Gratuidade', `${fmtDec.format(r.pct_gratuidade)}%`, `${fmtInt.format(r.gratuidade)} passageiros`),
             kpiCard('KM rodado', fmtDec.format(r.km), `${fmtDec.format(r.km_medio_viagem)} km por viagem`),
             kpiCard('Total financeiro', fmtMoeda.format(r.receita), `${fmtMoeda.format(r.ticket_medio)} por passageiro`),
             kpiCard('Aproveitamento geral', fmtDec.format(r.passageiros_por_km), 'passageiros por KM', true),
             kpiCard('Total financeiro por KM', fmtMoeda.format(r.receita_por_km), 'R$ por KM'),
-            kpiCard('Total por passageiro', fmtMoeda.format(r.ticket_medio), 'inclui gratuidades e valores de garagem/excesso')
+            kpiCard('Total por passageiro', fmtMoeda.format(r.ticket_medio), 'inclui gratuidades e valores de garagem/excesso'),
+            ...(r.improdutivas !== undefined ? [
+                kpiCard('Viagens improdutivas', fmtInt.format(r.improdutivas), `${fmtDec.format(r.km_improdutivo)} km realizados sem passageiros`),
+                kpiCard('Não realizadas', fmtInt.format(r.nao_realizadas), 'KM zero, com justificativa registrada'),
+                kpiCard('KM histórico a conferir', fmtInt.format(r.km_pendente), 'não classificados automaticamente como não realizadas')
+            ] : [])
         ].join('');
     }
 
@@ -521,6 +581,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const pendencias = Array.isArray(resultado.pendencias) ? resultado.pendencias : [];
         const diasSemGrade = Array.isArray(resultado.dias_sem_grade) ? resultado.dias_sem_grade : [];
         const modelosMistos = Array.isArray(resultado.modelos_mistos) ? resultado.modelos_mistos : [];
+        const naoRealizadas = Array.isArray(resultado.nao_realizadas) ? resultado.nao_realizadas : [];
         const totalAcao = Number(resumo.sem_lancamento || 0) + Number(resumo.lancados_vazios || 0);
         const totalRevisao = Number(resumo.revisar_legado || 0);
         const totalPendencias = totalAcao + totalRevisao;
@@ -534,7 +595,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             cardResumoAuditoria('Sem lançamento', resumo.sem_lancamento, 'auditoria-pendente'),
             cardResumoAuditoria('Lançados vazios', resumo.lancados_vazios, 'auditoria-pendente'),
             cardResumoAuditoria('Revisar legado', resumo.revisar_legado, 'auditoria-revisao'),
-            cardResumoAuditoria('Dias sem grade', resumo.dias_sem_grade, 'auditoria-neutro')
+            cardResumoAuditoria('Dias sem grade', resumo.dias_sem_grade, 'auditoria-neutro'),
+            cardResumoAuditoria('Não realizadas', naoRealizadas.length, 'auditoria-neutro')
         ].join('');
 
         alertaAuditoria.className = `alert mb-3 ${totalAcao ? 'alert-warning' : totalRevisao ? 'alert-info' : 'alert-success'}`;
@@ -545,7 +607,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else if (Number(resumo.horarios_esperados || 0) === 0) {
             alertaAuditoria.textContent = 'Não há horários de grade cadastrados para este período. A auditoria não consegue avaliar viagens esperadas sem a grade correspondente.';
         } else {
-            alertaAuditoria.textContent = 'Todos os horários da grade cadastrada para as datas auditáveis têm informação. Dias sem grade estão listados separadamente e não foram tratados como pendências.';
+            alertaAuditoria.textContent = 'Todos os horários da grade cadastrada para as datas auditáveis têm informação ou justificativa de não realização. Dias sem grade estão listados separadamente e não foram tratados como pendências.';
         }
         alertaAuditoria.hidden = false;
 
@@ -604,6 +666,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         modelosMistosAuditoria.innerHTML = modelosMistos.length
             ? `<div class="alert alert-info small mt-3 mb-0"><strong>Atenção a lançamentos de modelos diferentes:</strong> ${modelosMistos.map(item => `${dataInputParaBR(item.data)} · ${escaparHtml(item.linha)} (${item.lancamentos_grade} da grade, ${item.lancamentos_legados} antigos)`).join('; ')}. A correspondência antiga é feita pela hora de saída; confira antes de corrigir qualquer horário listado para revisão.</div>`
             : '';
+        if (naoRealizadas.length) {
+            modelosMistosAuditoria.insertAdjacentHTML('beforeend', `<div class="alert alert-light border small mt-3"><strong>Não realizadas, justificadas:</strong><ul class="mb-0">${naoRealizadas.map(item =>
+                `<li>${dataInputParaBR(item.data)} · ${escaparHtml(item.linha)} · ${escaparHtml(item.hora_saida)}: ${escaparHtml(item.justificativa)}</li>`
+            ).join('')}</ul></div>`);
+        }
     }
 
     async function carregarAuditoria(forcarAtualizacao = false) {
@@ -627,10 +694,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         let data;
         let error;
         try {
-            ({ data, error } = await window.supabaseClient.rpc('auditar_lancamentos_financeiros', {
+            ({ data, error } = await window.supabaseClient.rpc('auditar_viagens_com_situacao', {
                 p_data_inicio: inicio,
                 p_data_fim: fim
             }));
+            if (error?.code === 'PGRST202' && /auditar_viagens_com_situacao/.test(error.message || '')) {
+                ({ data, error } = await window.supabaseClient.rpc('auditar_lancamentos_financeiros', {
+                    p_data_inicio: inicio, p_data_fim: fim
+                }));
+            }
         } catch (falha) {
             error = falha;
         } finally {
@@ -680,10 +752,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!painelAuditoria.hidden) {
             carregarAuditoria(true);
         }
-        carregar(inicio, fim);
+        carregar(inicio, fim, elLinha.value || null);
     });
 
-    await carregar(elDataInicio.value, elDataFim.value);
+    try {
+        await carregarLinhasFiltro();
+    } catch (error) {
+        console.error('Falha ao carregar linhas do filtro:', error);
+    }
+    await carregar(elDataInicio.value, elDataFim.value, elLinha.value || null);
     if (parametrosPagina.get('abrir_auditoria') === '1') {
         painelAuditoria.hidden = false;
         btnAuditoria.setAttribute('aria-expanded', 'true');

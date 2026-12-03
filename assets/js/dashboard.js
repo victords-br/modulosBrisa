@@ -10,7 +10,10 @@ document.addEventListener('DOMContentLoaded', () => {
 let idLancamentoEdicao = null;
     let trechosLancamento = [];
     let sequenciaCarregamentoViagens = 0;
-    let tarifaLancamentoVt = null;
+    let sequenciaCarregamentoTabela = 0;
+    let consultaTabela = null;
+    let carregandoTabela = false;
+    let tarifasLancamento = null;
     let modoEdicaoEscalaAntiga = false;
     let modoCorrecaoAuditoria = false;
     let lancamentosCarregados = [];
@@ -151,10 +154,22 @@ let idLancamentoEdicao = null;
         const valores = {};
         escopo.forEach(elemento => {
             [...elemento.querySelectorAll('[data-campo]')].forEach(campo => {
-                valores[campo.dataset.campo] = Number(campo.value || 0);
+                valores[campo.dataset.campo] = campo.dataset.campo === 'justificativa_nao_realizada'
+                    ? campo.value.trim() : Number(campo.value || 0);
             });
         });
+        valores.confirmar_sem_passageiros = linhaViagem.querySelector('[data-confirmar-improdutiva]')?.checked === true;
         return valores;
+    }
+
+    function linhaViagemAlterada(linha) {
+        const confirmacao = linha.querySelector('[data-confirmar-improdutiva]');
+        return linha.querySelector('[data-auditoria-confirmar]')?.checked
+            || (confirmacao && confirmacao.checked !== (confirmacao.dataset.originalChecked === 'true'))
+            || [...linha.querySelectorAll('[data-campo]')].some(campo =>
+                campo.dataset.campo === 'justificativa_nao_realizada'
+                    ? campo.value.trim() !== (campo.dataset.originalValue || '').trim()
+                    : Number(campo.value || 0) !== Number(campo.dataset.originalValue || 0));
     }
 
     function mostrarEdicaoEscalaAntiga(lancamentoSelecionado) {
@@ -260,6 +275,15 @@ let idLancamentoEdicao = null;
         if (totalTrecho) totalTrecho.textContent = totalGratuidade;
         const totalPassageirosEl = linhaViagem.querySelector('[data-total-passageiro]');
         if (totalPassageirosEl) totalPassageirosEl.textContent = totalPassageiros;
+        const justificativa = linhaViagem.querySelector('[data-justificativa-container]');
+        const confirmacao = linhaViagem.querySelector('[data-confirmacao-container]');
+        const situacao = linhaViagem.querySelector('[data-situacao-trecho]');
+        if (justificativa) justificativa.hidden = km !== 0;
+        if (confirmacao) confirmacao.hidden = km <= 0 || totalPassageiros > 0;
+        if (situacao) {
+            situacao.textContent = km === 0 ? 'Não realizada: justifique abaixo'
+                : totalPassageiros === 0 ? 'Sem passageiros: confirme a realização' : 'Realizada';
+        }
     }
 
     async function carregarViagensLancamento() {
@@ -351,19 +375,17 @@ let idLancamentoEdicao = null;
 
         document.getElementById('camposLancamentoLegado').style.display = 'none';
         document.getElementById('kmRodado').required = false;
-        document.getElementById('btnSalvarLancamento').textContent = modoCorrecaoAuditoria
-            ? 'Salvar somente trechos alterados'
-            : 'Salvar Lançamentos por Viagem';
+        document.getElementById('btnSalvarLancamento').textContent = 'Salvar trechos alterados ou confirmados';
         if (botaoSalvar) botaoSalvar.disabled = false;
         if (status) status.textContent = modoCorrecaoAuditoria
             ? `${trechosLancamento.length} trechos da grade carregados (${nomeTipoDia}). Altere os dados pendentes ou marque explicitamente uma viagem sem passageiros; somente essas linhas serão gravadas.`
-            : `${trechosLancamento.length} ${trechosLancamento.length === 1 ? 'trecho carregado' : 'trechos carregados'} da grade (${nomeTipoDia}). Clique no trecho para ver o R$ / km.`;
+            : `${trechosLancamento.length} trechos da grade (${nomeTipoDia}). O KM previsto é uma sugestão: confirme cada viagem sem passageiros. KM zero exige justificativa. Somente trechos alterados ou confirmados serão gravados.`;
         lista.innerHTML = `<div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0">
             <thead class="table-light"><tr>${modoCorrecaoAuditoria ? '<th>Incluir</th>' : ''}
                 <th>Carro</th><th>Sentido</th><th>Saída - Chegada</th><th>Rota</th>
                 <th>Motorista (qtd.)</th><th>Excesso (R$)</th>
                 <th>Comum (qtd.)</th><th>Escolar (qtd.)</th><th>VT (qtd.)</th>
-                <th>Gratuidade</th><th>Total Passageiro</th><th>KM</th>
+                <th>Gratuidade</th><th>Total Passageiro</th><th>KM realizado / Situação</th>
             </tr></thead><tbody>${trechosLancamento.map(trecho => {
                 const id = String(trecho.id);
                 const horaSaida = formatarHoraLancamento(trecho.horario_saida);
@@ -401,7 +423,24 @@ let idLancamentoEdicao = null;
                     <td>${quantidade('quantidade_vt', lancamento.quantidade_vt)}</td>
                     <td>${quantidade('gratuidade_total', lancamento.gratuidade_total)}</td>
                     <td><span class="badge text-bg-secondary" data-total-passageiro>0</span></td>
-                    <td>${entrada('km_rodado', kmValor)}</td>
+                    <td style="min-width:15rem">
+                        ${entrada('km_rodado', kmValor)}
+                        <small class="d-block text-muted">Previsto na rota: ${Number(trecho.distancia_km || 0).toFixed(2)} km</small>
+                        <small class="d-block" data-situacao-trecho></small>
+                        <label class="small mt-1" data-confirmacao-container>
+                            <input type="checkbox" class="form-check-input" data-confirmar-improdutiva
+                                data-original-checked="${lancamento.situacao_viagem === 'improdutiva'}"
+                                ${lancamento.situacao_viagem === 'improdutiva' ? 'checked' : ''}>
+                            Confirmo: realizada sem passageiros
+                        </label>
+                        <label class="small mt-1" data-justificativa-container hidden>
+                            Motivo da não realização
+                            <textarea class="form-control form-control-sm" rows="2" maxlength="1000"
+                                data-campo="justificativa_nao_realizada"
+                                data-original-value="${escaparHtml(lancamento.justificativa_nao_realizada || '')}"
+                                aria-label="Justificativa do trecho ${horaSaida}">${escaparHtml(lancamento.justificativa_nao_realizada || '')}</textarea>
+                        </label>
+                    </td>
                 </tr>
                 <tr data-detalhe-de="${escaparHtml(id)}" class="table-light" style="display:none"><td colspan="${modoCorrecaoAuditoria ? 13 : 12}">
                     <div class="small text-muted mb-2" data-resumo-trecho></div>
@@ -413,7 +452,7 @@ let idLancamentoEdicao = null;
 
         if (!lista.dataset.trechoAcoes) {
             lista.addEventListener('click', event => {
-                if (event.target.closest('input, select, button, a, label')) return;
+                if (event.target.closest('input, textarea, select, button, a, label')) return;
                 const linhaViagem = event.target.closest('tr[data-horario-operacao-id]');
                 if (!linhaViagem) return;
                 const detalhe = document.querySelector(`#listaViagens tr[data-detalhe-de="${linhaViagem.dataset.horarioOperacaoId}"]`);
@@ -479,10 +518,15 @@ let idLancamentoEdicao = null;
             campoData.readOnly = operacional;
         }
 
+        const cardReceita = document.getElementById('cardResumoReceita');
+        if (cardReceita) {
+            cardReceita.style.display = ['Administração', 'Financeiro', 'TI'].includes(setor) ? '' : 'none';
+        }
+
         if (operacional) {
             const cabecalho = document.querySelector('#abaTabela thead');
             if (cabecalho) {
-                cabecalho.innerHTML = '<tr><th>Data</th><th>Linha</th><th>Excesso</th><th>KM</th><th>Ações</th></tr>';
+                cabecalho.innerHTML = '<tr><th>Data</th><th>Linha</th><th>Total Passageiros</th><th>Gratuidade</th><th>KM</th><th>Viagens</th></tr>';
             }
         }
     }
@@ -494,19 +538,22 @@ let idLancamentoEdicao = null;
         const linkLanc = document.getElementById('linkLancamento');
         const linkTab = document.getElementById('linkTabela');
         const painelFiltro = document.getElementById('painelFiltroSidebar');
+        const cardsResumo = document.getElementById('cardsResumoLancamentos');
         document.body.classList.toggle('dashboard-tabela', aba !== 'lancamento');
 
         if (aba === 'lancamento') {
             document.getElementById('abaLancamento').style.display = 'block';
             document.getElementById('abaTabela').style.display = 'none';
             if (painelFiltro) painelFiltro.style.display = 'none';
+            if (cardsResumo) cardsResumo.style.display = 'none';
             document.getElementById('tituloPagina').textContent = idLancamentoEdicao ? 'Editando Lançamento' : 'Novo Lançamento';
             linkLanc.classList.add('active');
             linkTab.classList.remove('active');
         } else {
             document.getElementById('abaLancamento').style.display = 'none';
-            document.getElementById('abaTabela').style.display = 'block';
+            document.getElementById('abaTabela').style.display = 'flex';
             if (painelFiltro) painelFiltro.style.display = 'grid';
+            if (cardsResumo) cardsResumo.style.display = '';
             
             document.getElementById('tituloPagina').textContent = 
                 (['Administração', 'Financeiro', 'TI'].includes(setorUsuario)) 
@@ -608,14 +655,9 @@ let idLancamentoEdicao = null;
                 }
             } else if (trechosLancamento.length) {
                 const linhasViagem = [...document.querySelectorAll('#listaViagens tbody tr[data-horario-operacao-id]')];
-                const linhasParaSalvar = modoCorrecaoAuditoria
-                    ? linhasViagem.filter(linhaViagem =>
-                        linhaViagem.querySelector('[data-auditoria-confirmar]')?.checked
-                        || [...linhaViagem.querySelectorAll('[data-campo]')].some(campo =>
-                            Number(campo.value || 0) !== Number(campo.dataset.originalValue || 0)))
-                    : linhasViagem;
-                if (modoCorrecaoAuditoria && linhasParaSalvar.length === 0) {
-                    alert('Nenhum trecho foi alterado ou marcado. Preencha os horários pendentes ou marque uma viagem sem passageiros.');
+                const linhasParaSalvar = linhasViagem.filter(linhaViagemAlterada);
+                if (linhasParaSalvar.length === 0) {
+                    alert('Nenhum trecho foi alterado ou confirmado. Preencha as viagens realizadas ou confirme individualmente as viagens sem passageiros.');
                     btnSubmit.disabled = false;
                     return;
                 }
@@ -623,11 +665,35 @@ let idLancamentoEdicao = null;
                     horario_operacao_id: Number(linhaViagem.dataset.horarioOperacaoId),
                     ...calcularValoresViagem(linhaViagem)
                 }));
-                ({ error } = await window.supabaseClient.rpc('salvar_lancamentos_por_viagem', {
-                    p_data_op: dadosLancamento.data_op,
-                    p_linha_id: dadosLancamento.linha_id,
-                    p_viagens: viagens
-                }));
+                for (const [indice, viagem] of viagens.entries()) {
+                    const passageiros = viagem.quantidade_motorista + viagem.quantidade_comum
+                        + viagem.quantidade_escolar + viagem.quantidade_vt + viagem.gratuidade_total;
+                    let mensagem = '';
+                    if (!linhasParaSalvar[indice].querySelector('[data-campo="km_rodado"]').value.trim()) {
+                        mensagem = 'Informe o KM realizado. Use zero, com justificativa, se a viagem não foi realizada.';
+                    } else if (viagem.km_rodado === 0 && !viagem.justificativa_nao_realizada) {
+                        mensagem = 'KM zero: informe o motivo da não realização.';
+                    } else if (viagem.km_rodado === 0 && (passageiros > 0 || viagem.valor_excesso > 0)) {
+                        mensagem = 'Há passageiros ou valores neste trecho. Confira o KM antes de declarar a viagem como não realizada.';
+                    } else if (viagem.km_rodado > 0 && passageiros === 0 && !viagem.confirmar_sem_passageiros) {
+                        mensagem = 'Confirme individualmente que esta viagem sem passageiros foi realizada.';
+                    }
+                    if (mensagem) {
+                        linhasParaSalvar[indice].scrollIntoView({ block: 'center' });
+                        alert(mensagem);
+                        btnSubmit.disabled = false;
+                        return;
+                    }
+                }
+                try {
+                    ({ error } = await window.supabaseClient.rpc('salvar_viagens_com_situacao', {
+                        p_data_op: dadosLancamento.data_op,
+                        p_linha_id: dadosLancamento.linha_id,
+                        p_viagens: viagens
+                    }));
+                } catch (falha) {
+                    error = falha;
+                }
             } else {
                 ({ error } = await window.supabaseClient.rpc('salvar_lancamento', {
                     p_lancamento_id: idLancamentoEdicao,
@@ -638,7 +704,9 @@ let idLancamentoEdicao = null;
             btnSubmit.disabled = false;
 
             if (error) {
-                alert('Erro ao salvar: ' + error.message);
+                alert(error.code === 'PGRST202' && /salvar_viagens_com_situacao/.test(error.message || '')
+                    ? 'Execute financeiro_situacao_viagens.sql antes de salvar a confirmação e a justificativa das viagens.'
+                    : 'Erro ao salvar: ' + error.message);
             } else {
                 const msg = document.getElementById('msgSucesso');
                 msg.textContent = idLancamentoEdicao ? 'Lançamento atualizado!' : 'Lançamento criado!';
@@ -672,40 +740,231 @@ let idLancamentoEdicao = null;
     // ==========================================
     // 7. CARREGAR TABELA (COM JOIN NA TABELA LINHAS E FILTRO DE DATAS)
     // ==========================================
-    async function carregarTabela() {
+    function situacaoViagemHtml(item) {
+        const situacoes = {
+            realizada: ['success', 'Realizada'],
+            improdutiva: ['warning', 'Realizada sem passageiros'],
+            nao_realizada: ['secondary', 'Não realizada'],
+            km_nao_informado: ['warning', 'KM histórico a conferir']
+        };
+        const situacao = situacoes[item.situacao_viagem];
+        if (!situacao) return '';
+        const justificativa = item.situacao_viagem === 'nao_realizada' && item.justificativa_nao_realizada
+            ? `<small class="d-block text-break" style="white-space:normal">${escaparHtml(item.justificativa_nao_realizada)}</small>` : '';
+        return `<br><span class="badge text-bg-${situacao[0]}">${situacao[1]}</span>${justificativa}`;
+    }
+
+    async function buscarTodosLancamentos(parametros, carregamento) {
+        const tamanhoPagina = 500;
+        const registros = [];
+        const ids = new Set();
+        let totalEsperado = null;
+
+        // O limite da API pode cortar um dia. Agrupar somente depois de buscar tudo.
+        while (true) {
+            const { data, error, count } = await window.supabaseClient
+                .rpc('listar_lancamentos_dashboard', parametros, { count: 'exact' })
+                .range(registros.length, registros.length + tamanhoPagina - 1);
+            if (carregamento !== sequenciaCarregamentoTabela) return null;
+            if (error) throw error;
+            if (!Array.isArray(data)) throw new Error('Resposta inválida na consulta de lançamentos.');
+            if (typeof count === 'number') {
+                if (totalEsperado !== null && totalEsperado !== count) {
+                    throw new Error('Os lançamentos mudaram durante a consulta. Filtre novamente.');
+                }
+                totalEsperado = count;
+            }
+            for (const item of data) {
+                if (ids.has(item.id)) {
+                    throw new Error('A paginação retornou registros repetidos. Confira a atualização da consulta SQL e filtre novamente.');
+                }
+                ids.add(item.id);
+                registros.push(item);
+            }
+            if (totalEsperado !== null && registros.length === totalEsperado) return registros;
+            if (data.length === 0) {
+                if (totalEsperado !== null && registros.length !== totalEsperado) {
+                    throw new Error('A consulta terminou antes de carregar todos os lançamentos.');
+                }
+                return registros;
+            }
+        }
+    }
+
+    function dataLocalIso(data) {
+        return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}-${String(data.getDate()).padStart(2, '0')}`;
+    }
+
+    function deslocarDataTabela(dataIso, dias) {
+        const data = new Date(`${dataIso}T12:00:00`);
+        data.setDate(data.getDate() + dias);
+        return dataLocalIso(data);
+    }
+
+    function descreverPeriodoTabela(consulta) {
+        const formatar = data => data.split('-').reverse().join('/');
+        const inicio = consulta.inicio ? formatar(consulta.inicio) : 'o início do histórico';
+        const fim = consulta.fim ? formatar(consulta.fim) : 'o fim do histórico';
+        return `Totais dos dias carregados: de ${inicio} até ${fim}.`
+            + (consulta.incremental && !consulta.temMais ? ' Não há lançamentos anteriores para esta consulta.' : '');
+    }
+
+    async function carregarTabela(carregarMais = false) {
+        if (carregarMais && (carregandoTabela || !consultaTabela?.temMais)) return;
+        const carregamento = ++sequenciaCarregamentoTabela;
         const operacional = setorUsuario === 'Operacional';
-        const linhaFiltroId = document.getElementById('filtroLinha').value;
-        const dataInicio = document.getElementById('filtroDataInicio').value;
-        const dataFim = document.getElementById('filtroDataFim').value;
-        const { data, error } = await window.supabaseClient.rpc('listar_lancamentos_dashboard', {
-            p_linha_id: linhaFiltroId ? Number(linhaFiltroId) : null,
-            p_data_inicio: dataInicio || null,
-            p_data_fim: dataFim || null
-        });
-        
+        // "Carregar mais" usa a consulta aplicada, mesmo se houver filtros ainda não enviados.
+        const anterior = carregarMais ? consultaTabela : null;
+        const linhaFiltroId = anterior ? anterior.linhaId : document.getElementById('filtroLinha').value;
+        const dataInicio = anterior ? '' : document.getElementById('filtroDataInicio').value;
+        const dataFim = anterior ? '' : document.getElementById('filtroDataFim').value;
+        const incremental = !dataInicio && !dataFim;
+        const fimConsulta = anterior ? deslocarDataTabela(anterior.inicio, -1)
+            : incremental ? dataLocalIso(new Date()) : dataFim || null;
+        const inicioConsulta = incremental ? deslocarDataTabela(fimConsulta, -9) : dataInicio || null;
         const tbody = document.getElementById('tabelaCorpo');
         if(!tbody) return;
-        
+
+        const botaoMais = document.getElementById('btnCarregarMaisDias');
+        const statusPeriodo = document.getElementById('statusPeriodoTabela');
+        const rolagemTabela = document.querySelector('#abaTabela > .table-responsive');
+        const posicaoRolagem = rolagemTabela?.scrollTop || 0;
+        const detalhesAbertos = carregarMais
+            ? [...tbody.querySelectorAll('tr[id]')].filter(linha => linha.style.display !== 'none').map(linha => linha.id)
+            : [];
+        carregandoTabela = true;
+        if (!carregarMais) consultaTabela = null;
+        if (botaoMais) {
+            botaoMais.hidden = !carregarMais;
+            botaoMais.disabled = true;
+            botaoMais.textContent = 'Carregando...';
+        }
+        if (statusPeriodo) statusPeriodo.textContent = 'Carregando os lançamentos do período...';
+        const colspanTabela = operacional ? 6 : 14;
+        if (!carregarMais) {
+            ['resumoGratuidade', 'resumoPassageiros', 'resumoReceita'].forEach(id => {
+                const elemento = document.getElementById(id);
+                if (elemento) elemento.textContent = '...';
+            });
+            tbody.innerHTML = `<tr><td colspan="${colspanTabela}" role="status">Carregando todos os lançamentos do período...</td></tr>`;
+        }
+        let data;
+        let consolidado = null;
+        let temMais = false;
+        try {
+            if (dataInicio && dataFim && dataInicio > dataFim) {
+                throw new Error('A data inicial não pode ser posterior à data final.');
+            }
+            const parametrosConsolidados = {
+                p_linha_id: linhaFiltroId ? Number(linhaFiltroId) : null,
+                p_data_inicio: inicioConsulta,
+                p_data_fim: anterior ? anterior.fim : fimConsulta
+            };
+            const resposta = await window.supabaseClient.rpc('consultar_lancamentos_consolidados', parametrosConsolidados);
+            if (carregamento !== sequenciaCarregamentoTabela) return;
+            const fonteNaoInstalada = resposta.error?.code === 'PGRST202'
+                && /consultar_lancamentos_consolidados/.test(resposta.error.message || '');
+            if (resposta.error && !fonteNaoInstalada) throw resposta.error;
+            if (!resposta.error) {
+                consolidado = resposta.data;
+                if (consolidado?.fonte !== 'financeiro_v1'
+                    || !Array.isArray(consolidado.registros)
+                    || !Array.isArray(consolidado.por_data_linha)
+                    || !consolidado.resumo
+                    || consolidado.conferencia?.totais_consistentes !== true) {
+                    throw new Error('Não foi possível validar os totais da fonte financeira.');
+                }
+                data = consolidado.registros;
+                temMais = incremental && consolidado.tem_anteriores === true;
+            } else {
+                // Compatibilidade explicita enquanto a migracao aditiva nao foi ativada.
+                if (anterior?.consolidado) {
+                    throw new Error('A fonte financeira mudou. Atualize a consulta antes de carregar mais dias.');
+                }
+                data = await buscarTodosLancamentos({
+                    p_linha_id: linhaFiltroId ? Number(linhaFiltroId) : null,
+                    p_data_inicio: inicioConsulta,
+                    p_data_fim: fimConsulta
+                }, carregamento);
+            }
+            if (carregamento !== sequenciaCarregamentoTabela || data === null) return;
+            if (incremental && !consolidado) {
+                // Busca apenas um registro para detectar histórico anterior, inclusive após intervalos vazios.
+                const proximos = await window.supabaseClient.rpc('listar_lancamentos_dashboard', {
+                    p_linha_id: linhaFiltroId ? Number(linhaFiltroId) : null,
+                    p_data_inicio: null,
+                    p_data_fim: deslocarDataTabela(inicioConsulta, -1)
+                }).range(0, 0);
+                if (carregamento !== sequenciaCarregamentoTabela) return;
+                if (proximos.error) throw proximos.error;
+                if (!Array.isArray(proximos.data)) throw new Error('Resposta inválida na consulta do histórico.');
+                temMais = proximos.data.length > 0;
+            }
+            if (anterior && !consolidado) data = anterior.data.concat(data);
+        } catch (error) {
+            if (carregamento !== sequenciaCarregamentoTabela) return;
+            console.error('Erro ao carregar todos os lançamentos:', error);
+            if (carregarMais) {
+                if (statusPeriodo) statusPeriodo.textContent = `${descreverPeriodoTabela(anterior)} Não foi possível carregar mais dias. Tente novamente.`;
+                return;
+            }
+            tbody.innerHTML = `<tr><td colspan="${colspanTabela}"><div class="alert alert-danger mb-0" role="alert">Não foi possível carregar a consulta completa. Os totais não foram calculados. ${escaparHtml(error.message || 'Tente filtrar novamente.')}</div></td></tr>`;
+            if (statusPeriodo) statusPeriodo.textContent = 'Consulta não carregada. Confira os filtros e tente novamente.';
+            ['resumoGratuidade', 'resumoPassageiros', 'resumoReceita'].forEach(id => {
+                const elemento = document.getElementById(id);
+                if (elemento) elemento.textContent = '-';
+            });
+            return;
+        } finally {
+            if (carregamento === sequenciaCarregamentoTabela) {
+                carregandoTabela = false;
+                if (botaoMais) {
+                    botaoMais.disabled = false;
+                    botaoMais.textContent = 'Carregar mais dias';
+                }
+            }
+        }
+        if (carregamento !== sequenciaCarregamentoTabela || data === null) return;
+        consultaTabela = {
+            linhaId: linhaFiltroId, inicio: inicioConsulta, fim: anterior ? anterior.fim : fimConsulta,
+            incremental, temMais, data, consolidado
+        };
+        if (botaoMais) botaoMais.hidden = !temMais;
+        if (statusPeriodo) statusPeriodo.textContent = descreverPeriodoTabela(consultaTabela);
         tbody.innerHTML = '';
 
-        if (!error && data) {
+        if (data) {
             const chaveDataLinha = item => `${item.data_op}:${item.linha_id}`;
             const gruposComGradeNova = new Set(
                 data.filter(item => item.horario_operacao_id).map(chaveDataLinha)
             );
-            const lancamentosVisiveis = data.filter(item =>
-                item.horario_operacao_id || !gruposComGradeNova.has(chaveDataLinha(item))
-            );
+            const lancamentosVisiveis = consolidado
+                ? data.filter(item => item.incluido_totais === true)
+                : data.filter(item => item.horario_operacao_id || !gruposComGradeNova.has(chaveDataLinha(item)));
             const antigosOcultos = data.length - lancamentosVisiveis.length;
 
+            if (!consolidado) {
+                tbody.insertAdjacentHTML('beforeend', `<tr><td colspan="${colspanTabela}"><div class="alert alert-warning mb-2 py-2">Fonte única ainda não ativada. Esta consulta usa as regras anteriores e pode divergir dos Indicadores. Execute financeiro_fonte_unica.sql e atualize a página.</div></td></tr>`);
+            } else if (consolidado.conferencia.pendentes > 0) {
+                tbody.insertAdjacentHTML('beforeend', `<tr><td colspan="${colspanTabela}"><div class="alert alert-warning mb-2 py-2">${Number(consolidado.conferencia.pendentes)} registro(s) antigo(s) com correspondência pendente. Foram preservados nos totais; os resultados exigem revisão e podem conter sobreposição.</div></td></tr>`);
+            }
+            if (Number(consolidado?.resumo.km_pendente || 0) > 0) {
+                tbody.insertAdjacentHTML('beforeend', `<tr><td colspan="${colspanTabela}"><div class="alert alert-warning py-2 mb-2">${Number(consolidado.resumo.km_pendente)} registro(s) antigo(s) sem KM informado. Não foram classificados como viagens não realizadas. Seus passageiros e valores foram preservados; confira o KM para interpretar os indicadores.</div></td></tr>`);
+            }
             if (antigosOcultos > 0) {
                 const aviso = document.createElement('tr');
-                aviso.innerHTML = `<td colspan="${operacional ? 5 : 14}">
+                aviso.innerHTML = `<td colspan="${operacional ? 6 : 14}">
                     <div class="alert alert-info mb-2 py-2">
-                        ${antigosOcultos} lançamento(s) antigo(s) da escala foram omitidos dos totais porque já existe a grade operacional para a mesma data e linha. O histórico antigo continua preservado.
+                        ${antigosOcultos} lançamento(s) antigo(s) omitido(s) dos totais ${consolidado ? 'por correspondência única de data, linha e saída com a grade' : 'pela regra anterior de data e linha'}. O histórico continua preservado.
                     </div>
                 </td>`;
                 tbody.appendChild(aviso);
+                if (consolidado) {
+                    const omitidos = data.filter(item => !item.incluido_totais).map(item =>
+                        `<li>${escaparHtml(item.data_op)} · ${escaparHtml(item.linhas?.nome || 'Linha não informada')} · ${escaparHtml(item.hora_inicio || '')} · ID ${escaparHtml(item.id)}</li>`
+                    ).join('');
+                    tbody.insertAdjacentHTML('beforeend', `<tr><td colspan="${colspanTabela}" class="text-start"><details><summary>Conferir registros substituídos nos totais</summary><ul class="small">${omitidos}</ul></details></td></tr>`);
+                }
             }
 
             const grupos = new Map();
@@ -715,26 +974,55 @@ let idLancamentoEdicao = null;
                 grupos.get(chave).push(item);
             });
 
+            const resumoConsulta = document.createElement('tr');
+            resumoConsulta.innerHTML = `<td colspan="${colspanTabela}" class="small text-muted" role="status">${data.length} registro(s) carregado(s); ${antigosOcultos} antigo(s) omitido(s); ${lancamentosVisiveis.length} registro(s) visível(is) em ${grupos.size} grupo(s) de data e linha.${consolidado ? ` ${Number(consolidado.resumo.viagens)} viagem(ns) ${consolidado.resumo.improdutivas !== undefined ? `realizada(s), incluindo ${Number(consolidado.resumo.improdutivas)} sem passageiros; ${Number(consolidado.resumo.nao_realizadas)} não realizada(s) justificada(s)` : 'com informação'}. Fonte única: financeiro_v1.` : ''} Clique no nome da linha para ver as viagens.</td>`;
+            tbody.appendChild(resumoConsulta);
+            if (data.length === 0) {
+                tbody.insertAdjacentHTML('beforeend', `<tr><td colspan="${colspanTabela}">Nenhum lançamento nos dias carregados.</td></tr>`);
+            }
+
             const moeda = valor => `R$ ${Number(valor || 0).toFixed(2)}`;
             const numero = (itens, campo) => itens.reduce((total, item) => total + Number(item[campo] || 0), 0);
+
+            const totalGratuidadeFiltro = consolidado ? Number(consolidado.resumo.gratuidade) : numero(lancamentosVisiveis, 'gratuidade_total');
+            const totalPassageirosFiltro = consolidado ? Number(consolidado.resumo.passageiros) : numero(lancamentosVisiveis, 'quantidade_motorista')
+                + numero(lancamentosVisiveis, 'quantidade_comum')
+                + numero(lancamentosVisiveis, 'quantidade_escolar')
+                + numero(lancamentosVisiveis, 'quantidade_vt')
+                + totalGratuidadeFiltro;
+            const elResumoGratuidade = document.getElementById('resumoGratuidade');
+            const elResumoPassageiros = document.getElementById('resumoPassageiros');
+            const elResumoReceita = document.getElementById('resumoReceita');
+            if (elResumoGratuidade) elResumoGratuidade.textContent = totalGratuidadeFiltro;
+            if (elResumoPassageiros) elResumoPassageiros.textContent = totalPassageirosFiltro;
+            if (elResumoReceita) {
+                elResumoReceita.textContent = (consolidado ? Number(consolidado.resumo.receita || 0) : numero(lancamentosVisiveis, 'valor_total'))
+                    .toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            }
+
+            const totaisPorGrupo = new Map((consolidado?.por_data_linha || [])
+                .map(item => [chaveDataLinha(item), item]));
             [...grupos.values()].forEach((itens, indice) => {
                 const primeiro = itens[0];
+                const totaisGrupo = totaisPorGrupo.get(chaveDataLinha(primeiro));
+                const numeroGrupo = campo => totaisGrupo
+                    ? Number(totaisGrupo[campo] || 0) : numero(itens, campo);
                 const nomeDaLinha = escaparHtml(primeiro.linhas?.nome || 'Linha Excluída');
                 const dataFormatada = new Date(primeiro.data_op + 'T00:00:00').toLocaleDateString('pt-BR');
-                const colspan = operacional ? 5 : 14;
-                const botaoDetalhes = `<button class="btn btn-sm btn-outline-secondary" type="button" data-expandir="detalhes-${indice}" aria-expanded="false">${itens.length} viagem(ns)</button>`;
+                const colspan = operacional ? 6 : 14;
+                const botaoDetalhes = `<button class="btn btn-sm btn-outline-secondary" type="button" data-expandir="detalhes-${indice}" aria-expanded="false">${itens.length} registro(s)</button>`;
                 const nomeClicavel = `<button class="btn btn-link p-0 text-start" type="button" data-expandir="detalhes-${indice}" aria-expanded="false">${nomeDaLinha}</button>`;
                 let linhaResumo;
 
-                const totalGrupo = numero(itens, 'valor_total');
-                const kmGrupo = numero(itens, 'km_rodado');
-                const rsPorKm = kmGrupo > 0 ? totalGrupo / kmGrupo : 0;
-                const tarifaVtReferencia = tarifasLancamento ? tarifasLancamento.vt : null;
+                const totalGrupo = numeroGrupo('valor_total');
+                const kmGrupo = numeroGrupo('km_rodado');
+                const rsPorKm = totaisGrupo ? Number(totaisGrupo.receita_por_km || 0) : kmGrupo > 0 ? totalGrupo / kmGrupo : 0;
+                const tarifaVtReferencia = !operacional && tarifasLancamento ? tarifasLancamento.vt : null;
                 const corRsPorKm = tarifaVtReferencia !== null
                     ? (rsPorKm >= tarifaVtReferencia ? 'fw-bold text-success' : 'fw-bold text-danger')
                     : '';
-                const gratuidadeGrupo = numero(itens, 'gratuidade_total');
-                const totalPassageirosGrupo = numero(itens, 'quantidade_motorista')
+                const gratuidadeGrupo = numeroGrupo('gratuidade_total');
+                const totalPassageirosGrupo = totaisGrupo ? Number(totaisGrupo.total_passageiros) : numero(itens, 'quantidade_motorista')
                     + numero(itens, 'quantidade_comum')
                     + numero(itens, 'quantidade_escolar')
                     + numero(itens, 'quantidade_vt')
@@ -746,20 +1034,21 @@ let idLancamentoEdicao = null;
                 if (operacional) {
                     linhaResumo = `<tr>
                         <td>${dataFormatada}</td><td>${nomeClicavel}</td>
-                        <td>${moeda(numero(itens, 'valor_excesso'))}</td>
-                        <td>${numero(itens, 'km_rodado').toFixed(2)} km</td><td>${botaoDetalhes}</td>
+                        <td><span class="badge text-bg-secondary">${totalPassageirosGrupo}</span></td>
+                        <td><span class="badge text-bg-secondary">${gratuidadeGrupo}</span></td>
+                        <td>${kmGrupo.toFixed(2)} km</td><td>${botaoDetalhes}</td>
                     </tr>`;
                 } else {
                     linhaResumo = `<tr>
                         <td>${dataFormatada}</td><td>${nomeClicavel}</td>
-                        <td>${numero(itens, 'quantidade_motorista')}</td>
-                        <td>${moeda(numero(itens, 'valor_garagem'))}</td>
-                        <td>${moeda(numero(itens, 'valor_excesso'))}</td><td>${moeda(numero(itens, 'comum'))}</td>
-                        <td>${moeda(numero(itens, 'escolar'))}</td>
-                        <td>${moeda(numero(itens, 'vt'))}</td>
+                        <td>${numeroGrupo('quantidade_motorista')}</td>
+                        <td>${moeda(numeroGrupo('valor_garagem'))}</td>
+                        <td>${moeda(numeroGrupo('valor_excesso'))}</td><td>${moeda(numeroGrupo('comum'))}</td>
+                        <td>${moeda(numeroGrupo('escolar'))}</td>
+                        <td>${moeda(numeroGrupo('vt'))}</td>
                         <td class="text-nowrap">${gratuidadeCelula}</td>
                         <td><span class="badge text-bg-secondary">${totalPassageirosGrupo}</span></td>
-                        <td>${numero(itens, 'km_rodado').toFixed(2)} km</td>
+                        <td>${kmGrupo.toFixed(2)} km</td>
                         <td class="fw-bold text-success">${moeda(totalGrupo)}</td>
                         <td class="${corRsPorKm}">${moeda(rsPorKm)}</td><td>${botaoDetalhes}</td>
                     </tr>`;
@@ -777,19 +1066,29 @@ let idLancamentoEdicao = null;
                     const carro = escaparHtml(item.tabela ?? '—');
                     const sentido = escaparHtml(item.ida_volta ?? '—');
                     const kmItem = Number(item.km_rodado || 0);
-                    const rsPorKmItem = kmItem > 0 ? Number(item.valor_total || 0) / kmItem : 0;
+                    const rsPorKmItem = consolidado ? Number(item.receita_por_km || 0) : kmItem > 0 ? Number(item.valor_total || 0) / kmItem : 0;
+                    const pendenciaItem = item.pendencia_conciliacao
+                        ? '<br><span class="badge text-bg-warning">Revisar correspondência</span>' : '';
                     const corItem = tarifaVtReferencia !== null
                         ? (rsPorKmItem >= tarifaVtReferencia ? 'text-success' : 'text-danger')
                         : '';
-                    const botaoEditar = (operacional || ['Administração', 'Financeiro', 'TI'].includes(setorUsuario))
+                    const botaoEditar = (!operacional && ['Administração', 'Financeiro', 'TI'].includes(setorUsuario))
                         ? `<button class="btn btn-sm btn-outline-primary" type="button" data-editar-lancamento="${escaparHtml(item.id)}">Editar</button>`
                         : '';
                     if (operacional) {
-                        return `<tr><td>${escaparHtml(horario)}</td><td>${carro}</td><td>${sentido}</td><td>${moeda(item.valor_excesso)}</td><td>${kmItem.toFixed(2)} km</td><td>${botaoEditar}</td></tr>`;
+                        const totalPassageirosOperacional = consolidado ? Number(item.total_passageiros) : Number(item.quantidade_motorista || 0)
+                            + Number(item.quantidade_comum || 0)
+                            + Number(item.quantidade_escolar || 0)
+                            + Number(item.quantidade_vt || 0)
+                            + Number(item.gratuidade_total || 0);
+                        return `<tr><td>${escaparHtml(horario)}${pendenciaItem}${situacaoViagemHtml(item)}</td><td>${carro}</td><td>${sentido}</td>
+                            <td>${Number(item.quantidade_comum || 0)}</td><td>${Number(item.quantidade_escolar || 0)}</td><td>${Number(item.quantidade_vt || 0)}</td>
+                            <td>${Number(item.gratuidade_total || 0)}</td><td><span class="badge text-bg-secondary">${totalPassageirosOperacional}</span></td>
+                            <td>${kmItem.toFixed(2)} km</td></tr>`;
                     }
                     const gratItemId = `gratuid-item-${indice}-${itemIndice}`;
                     const gratItemTotal = Number(item.gratuidade_total || 0);
-                    const totalPassageirosItem = Number(item.quantidade_motorista || 0)
+                    const totalPassageirosItem = consolidado ? Number(item.total_passageiros) : Number(item.quantidade_motorista || 0)
                         + Number(item.quantidade_comum || 0)
                         + Number(item.quantidade_escolar || 0)
                         + Number(item.quantidade_vt || 0)
@@ -804,7 +1103,7 @@ let idLancamentoEdicao = null;
                         ? `<tr id="${gratItemId}" class="table-light" style="display:none"><td colspan="17"><div class="small d-flex flex-wrap">${gratItemDetalhe}<span class="fw-bold text-primary">TOTAL GRATUIDADE: ${gratItemTotal}</span></div></td></tr>`
                         : '';
                     return `<tr>
-                        <td>${escaparHtml(horario)}</td><td>${carro}</td><td>${sentido}</td>
+                        <td>${escaparHtml(horario)}${pendenciaItem}${situacaoViagemHtml(item)}</td><td>${carro}</td><td>${sentido}</td>
                         <td>${Number(item.quantidade_motorista || 0)}</td><td>${moeda(item.valor_garagem)}</td>
                         <td>${moeda(item.valor_excesso)}</td><td>${Number(item.quantidade_comum || 0)}</td><td>${moeda(item.comum)}</td>
                         <td>${Number(item.quantidade_escolar || 0)}</td><td>${moeda(item.escolar)}</td>
@@ -816,7 +1115,7 @@ let idLancamentoEdicao = null;
                     ${gratItemLinha}`;
                 }).join('');
                 const cabecalhoDetalhes = operacional
-                    ? '<tr><th>Horário</th><th>Carro</th><th>Sentido</th><th>Excesso</th><th>KM</th><th>Ações</th></tr>'
+                    ? '<tr><th>Horário</th><th>Carro</th><th>Sentido</th><th>Comum</th><th>Escolar</th><th>VT</th><th>Gratuidade</th><th>Total Passageiro</th><th>KM</th></tr>'
                     : '<tr><th>Horário</th><th>Carro</th><th>Sentido</th><th>Motorista (qtd.)</th><th>Pagantes (R$)</th><th>Excesso</th><th>Comum qtd.</th><th>Comum R$</th><th>Escolar qtd.</th><th>Escolar R$</th><th>VT qtd.</th><th>VT R$</th><th>Gratuidade</th><th>Total Passageiro</th><th>KM</th><th>R$ / km</th><th>Ações</th></tr>';
                 tbody.insertAdjacentHTML('beforeend', `${linhaResumo}${gratuidadeResumo}<tr id="detalhes-${indice}" class="table-light" style="display:none"><td colspan="${colspan}"><div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0"><thead>${cabecalhoDetalhes}</thead><tbody>${detalhes}</tbody></table></div></td></tr>`);
             });
@@ -837,14 +1136,31 @@ let idLancamentoEdicao = null;
                 });
                 tbody.dataset.acoesDetalhes = 'true';
             }
+        } else {
+            ['resumoGratuidade', 'resumoPassageiros'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = '0';
+            });
+            const elReceita = document.getElementById('resumoReceita');
+            if (elReceita) elReceita.textContent = 'R$ 0,00';
         }
+        detalhesAbertos.forEach(id => {
+            const detalhe = document.getElementById(id);
+            if (detalhe) detalhe.style.display = '';
+            tbody.querySelectorAll(`button[data-expandir="${id}"]`).forEach(botao => {
+                botao.setAttribute('aria-expanded', 'true');
+                const sinal = botao.querySelector('[data-gratuidade-sinal]');
+                if (sinal) sinal.textContent = '−';
+            });
+        });
+        if (rolagemTabela) rolagemTabela.scrollTop = carregarMais ? posicaoRolagem : 0;
     }
 
     // ==========================================
     // 8. PREPARAR EDIÇÃO
     // ==========================================
     window.prepararEdicao = async function(id) {
-        if (!['Administração', 'Financeiro', 'Operacional', 'TI'].includes(setorUsuario)) {
+        if (!['Administração', 'Financeiro', 'TI'].includes(setorUsuario)) {
             alert('Seu setor não tem permissão para editar lançamentos.');
             return;
         }
@@ -895,6 +1211,11 @@ let idLancamentoEdicao = null;
     };
 
     // Event listeners para os botões de filtro na tabela
+    const btnCarregarMaisDias = document.getElementById('btnCarregarMaisDias');
+    if (btnCarregarMaisDias) {
+        btnCarregarMaisDias.addEventListener('click', () => carregarTabela(true));
+    }
+
     const btnFiltrar = document.getElementById('btnFiltrar');
     if (btnFiltrar) {
         btnFiltrar.addEventListener('click', () => {

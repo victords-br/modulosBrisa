@@ -47,6 +47,23 @@
                     Edição iniciada pela auditoria. Somente os trechos que você alterar serão enviados ao banco.
                     <a class="alert-link ms-2" id="linkVoltarAuditoria" href="indicadores.html">Voltar à auditoria</a>
                 </div>
+                <div class="resumo-lancamentos" id="cardsResumoLancamentos" style="display:none;">
+                    <div class="card card-modern resumo-card">
+                        <span class="resumo-card-rotulo">Total de Gratuidade</span>
+                        <span class="resumo-card-valor" id="resumoGratuidade">0</span>
+                        <span class="resumo-card-detalhe">passageiros de gratuidade</span>
+                    </div>
+                    <div class="card card-modern resumo-card">
+                        <span class="resumo-card-rotulo">Total de Passageiros</span>
+                        <span class="resumo-card-valor" id="resumoPassageiros">0</span>
+                        <span class="resumo-card-detalhe">motorista + comum + escolar + VT + gratuidade</span>
+                    </div>
+                    <div class="card card-modern resumo-card resumo-card-receita" id="cardResumoReceita">
+                        <span class="resumo-card-rotulo">Valor Total da Receita</span>
+                        <span class="resumo-card-valor" id="resumoReceita">R$ 0,00</span>
+                        <span class="resumo-card-detalhe">total em R$ dos lançamentos filtrados</span>
+                    </div>
+                </div>
                 <div class="dashboard-filtros" id="painelFiltroSidebar" style="display:none;">
                     <h6>Filtrar Lançamentos</h6>
                     <div><label class="form-label small" for="filtroLinha">Linha</label><select class="form-select form-select-sm" id="filtroLinha">
@@ -122,6 +139,10 @@
                             </thead>
                             <tbody id="tabelaCorpo"></tbody>
                         </table>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-top pt-3 mt-2 flex-shrink-0">
+                        <span id="statusPeriodoTabela" class="small text-muted" role="status" aria-live="polite"></span>
+                        <button id="btnCarregarMaisDias" class="btn btn-outline-secondary btn-sm" type="button" hidden>Carregar mais dias</button>
                     </div>
                 </div>
             </div>

@@ -56,6 +56,12 @@
                 <div class="card p-3 card-modern mb-4">
                     <div class="d-flex flex-wrap align-items-end gap-3">
                         <div>
+                            <label class="form-label small mb-1" for="linhaIndicador">Linha</label>
+                            <select class="form-select form-select-sm" id="linhaIndicador">
+                                <option value="">Todas as linhas</option>
+                            </select>
+                        </div>
+                        <div>
                             <label class="form-label small mb-1" for="dataInicio">Data inicial</label>
                             <input class="form-control form-control-sm" type="date" id="dataInicio">
                         </div>
@@ -64,10 +70,11 @@
                             <input class="form-control form-control-sm" type="date" id="dataFim">
                         </div>
                         <div>
-                            <button class="btn btn-primary-custom btn-sm" type="button" id="btnAplicar">Aplicar período</button>
+                            <button class="btn btn-primary-custom btn-sm" type="button" id="btnAplicar">Aplicar filtros</button>
                         </div>
                         <div class="ms-auto small text-muted" id="statusIndicadores"></div>
                     </div>
+                    <div class="small text-muted mt-2">O filtro de linha se aplica aos KPIs e gráficos. A auditoria da grade continua considerando todas as linhas do período.</div>
                 </div>
 
                 <details class="metodologia-panel mb-4">
@@ -78,7 +85,11 @@
                         <p><strong>Valores financeiros:</strong> o total lançado soma SIT, valor de garagem e excesso. O valor por passageiro é uma média desse total por todos os passageiros; não representa a tarifa média paga.</p>
                         <p><strong>Demanda:</strong> a linha indicada usa a menor média de passageiros por viagem. É um sinal para investigar, não uma recomendação definitiva de oferta; não considera capacidade do veículo, custos, lotação por trecho ou sazonalidade.</p>
                         <p><strong>Horários:</strong> são agrupados pela hora cheia (por exemplo, 06:10 e 06:50 entram em 06h), somando todo o período selecionado.</p>
-                        <p class="mb-0"><strong>Transição de dados:</strong> um lançamento da grade prevalece sobre o antigo quando a data, linha e hora identificam um único trecho. Horários antigos ambíguos são preservados e sinalizados para revisão, sem recomendação de novo lançamento automático.</p>
+                        <p><strong>Fonte única:</strong> após a ativação de financeiro_fonte_unica.sql, os cards, a listagem e os gráficos usam a mesma consulta no banco. Compare sempre o mesmo período e todas as linhas.</p>
+                        <p><strong>Realização:</strong> KM rodado maior que zero entra na contagem de viagens realizadas e no KM total, mesmo sem passageiros. As viagens sem passageiros são destacadas como improdutivas; sua confirmação é individual no lançamento da grade. KM previsto na rota não comprova realização.</p>
+                        <p><strong>Não realizadas:</strong> KM lançado igual a zero exige justificativa e não pode coexistir com passageiros ou receita. O histórico sem KM e sem justificativa fica pendente de conferência, sem apagar passageiros ou valores. A média por viagem considera passageiros das viagens com KM informado.</p>
+                        <p><strong>Improdutividade:</strong> o painel mostra a quantidade e o KM realizado sem passageiros. Não estima prejuízo em R$, pois seria necessário cadastrar custos operacionais confiáveis.</p>
+                        <p class="mb-0"><strong>Transição de dados:</strong> a fonte única só substitui um registro antigo nos totais quando data, linha e saída identificam um único trecho, um lançamento novo com informação e um antigo. Casos ambíguos permanecem nos totais com aviso de revisão; isso não certifica que os dados históricos estejam corretos. Nenhum lançamento é apagado por essa regra.</p>
                     </div>
                 </details>
 
@@ -91,7 +102,7 @@
                         </span>
                         <span class="auditoria-intro">
                             <strong id="tituloAuditoria">Auditoria automática da grade</strong>
-                            <small>Conferir horários previstos, lançamentos vazios e períodos sem grade.</small>
+                            <small>Conferir horários previstos, pendências e não realizadas justificadas.</small>
                         </span>
                         <span class="badge text-bg-secondary" id="badgeAuditoria">Conferir período</span>
                         <span class="auditoria-seta" aria-hidden="true"></span>

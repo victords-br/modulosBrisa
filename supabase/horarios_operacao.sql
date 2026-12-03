@@ -299,7 +299,11 @@ BEGIN
             'ida_volta', ho.ida_volta,
             'hora_inicio', l.hora_inicio,
             'hora_fim', l.hora_fim,
-            'valor_excesso', l.valor_excesso,
+            'quantidade_motorista', l.quantidade_motorista,
+            'quantidade_comum', l.quantidade_comum,
+            'quantidade_escolar', l.quantidade_escolar,
+            'quantidade_vt', l.quantidade_vt,
+            'gratuidade_total', l.gratuidade_total,
             'km_rodado', l.km_rodado,
             'linhas', CASE WHEN li.id IS NULL THEN NULL ELSE jsonb_build_object('nome', li.nome) END
         )
@@ -315,7 +319,7 @@ BEGIN
     WHERE (p_linha_id IS NULL OR l.linha_id = p_linha_id)
       AND (p_data_inicio IS NULL OR l.data_op >= p_data_inicio)
       AND (p_data_fim IS NULL OR l.data_op <= p_data_fim)
-    ORDER BY l.data_op DESC, l.hora_inicio ASC;
+    ORDER BY l.data_op DESC, l.hora_inicio ASC, l.id ASC;
 END;
 $$;
 

@@ -218,10 +218,13 @@ body.tela-dashboard.sidebar-recolhida {
   .dashboard-tabela .dashboard-conteudo {
     height: 100vh;
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
   }
 
   .dashboard-tabela #abaTabela {
-    height: calc(100vh - 13rem);
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: hidden;
   }
 
@@ -251,8 +254,9 @@ body.tela-dashboard.sidebar-recolhida {
     gap: 0.4rem;
   }
 
-  .dashboard-tabela #abaTabela .table-responsive {
-    height: 100%;
+  .dashboard-tabela #abaTabela > .table-responsive {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: auto;
   }
 
@@ -274,10 +278,6 @@ body.tela-dashboard.sidebar-recolhida {
   .dashboard-tabela #tituloPagina {
     margin-bottom: 0.75rem !important;
     font-size: 1.35rem;
-  }
-
-  .dashboard-tabela #abaTabela {
-    height: calc(100vh - 8rem);
   }
 
   .dashboard-tabela .dashboard-filtros {
@@ -318,6 +318,44 @@ body.tela-dashboard.sidebar-recolhida {
   border: none;
   border-radius: 15px;
   box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+}
+
+.resumo-lancamentos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.resumo-card {
+  padding: 0.6rem 0.9rem;
+}
+
+.resumo-card-rotulo {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #63736f;
+}
+
+.resumo-card-valor {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #273b37;
+}
+
+.resumo-card-detalhe {
+  display: block;
+  font-size: 0.68rem;
+  color: #859792;
+}
+
+.resumo-card-receita .resumo-card-valor {
+  color: #1b7f5a;
 }
 
 #abaTabela table {
