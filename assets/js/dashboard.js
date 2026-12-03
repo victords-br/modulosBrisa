@@ -12,6 +12,7 @@ let idLancamentoEdicao = null;
     let sequenciaCarregamentoViagens = 0;
     let tarifaLancamentoVt = null;
     let modoEdicaoEscalaAntiga = false;
+    let modoCorrecaoAuditoria = false;
     let lancamentosCarregados = [];
 
     const NOMES_TIPO_DIA = { 1: 'Úteis', 2: 'Sábado', 3: 'Domingo' };
@@ -51,6 +52,29 @@ let idLancamentoEdicao = null;
 
         await carregarLinhas();
         await carregarTarifas();
+        const parametros = new URLSearchParams(window.location.search);
+        const dataAuditoria = parametros.get('data');
+        const linhaAuditoria = parametros.get('linha_id');
+        if (parametros.get('auditoria') === '1'
+            && ['Administração', 'TI'].includes(setorUsuario)
+            && /^\d{4}-\d{2}-\d{2}$/.test(dataAuditoria || '')
+            && linhaAuditoria
+            && [...document.getElementById('linha').options].some(option => option.value === linhaAuditoria)) {
+            modoCorrecaoAuditoria = true;
+            document.getElementById('dataOp').value = dataAuditoria;
+            document.getElementById('linha').value = linhaAuditoria;
+            document.getElementById('tituloPagina').textContent = 'Corrigir pendências da auditoria';
+            document.getElementById('bannerModoAuditoria').hidden = false;
+            const periodoInicio = parametros.get('periodo_inicio');
+            const periodoFim = parametros.get('periodo_fim');
+            const voltarAuditoria = document.getElementById('linkVoltarAuditoria');
+            if (/^\d{4}-\d{2}-\d{2}$/.test(periodoInicio || '')
+                && /^\d{4}-\d{2}-\d{2}$/.test(periodoFim || '')
+                && periodoFim >= periodoInicio) {
+                voltarAuditoria.href = `indicadores.html?inicio=${encodeURIComponent(periodoInicio)}&fim=${encodeURIComponent(periodoFim)}&abrir_auditoria=1`;
+            }
+            await carregarViagensLancamento();
+        }
         if (setorUsuario === 'Operacional') {
             window.mostrarAba('tabela');
         }
@@ -291,6 +315,17 @@ let idLancamentoEdicao = null;
             .filter(item => item.horario_operacao_id)
             .map(item => [String(item.horario_operacao_id), item]));
         trechosLancamento = resultadoHorarios.data || [];
+        const trechosPorSaida = new Map();
+        trechosLancamento.forEach(trecho => {
+            const hora = formatarHoraLancamento(trecho.horario_saida);
+            trechosPorSaida.set(hora, (trechosPorSaida.get(hora) || 0) + 1);
+        });
+        const legadosPorSaida = new Map();
+        lancamentosCarregados.filter(item => !item.horario_operacao_id && item.hora_inicio).forEach(item => {
+            const hora = formatarHoraLancamento(item.hora_inicio);
+            if (!legadosPorSaida.has(hora)) legadosPorSaida.set(hora, []);
+            legadosPorSaida.get(hora).push(item);
+        });
 
         if (setorUsuario === 'Operacional') {
             trechosLancamento = [];
@@ -316,27 +351,45 @@ let idLancamentoEdicao = null;
 
         document.getElementById('camposLancamentoLegado').style.display = 'none';
         document.getElementById('kmRodado').required = false;
-        document.getElementById('btnSalvarLancamento').textContent = 'Salvar Lançamentos por Viagem';
+        document.getElementById('btnSalvarLancamento').textContent = modoCorrecaoAuditoria
+            ? 'Salvar somente trechos alterados'
+            : 'Salvar Lançamentos por Viagem';
         if (botaoSalvar) botaoSalvar.disabled = false;
-        if (status) status.textContent = `${trechosLancamento.length} ${trechosLancamento.length === 1 ? 'trecho carregado' : 'trechos carregados'} da grade (${nomeTipoDia}). Clique no trecho para ver o R$ / km.`;
+        if (status) status.textContent = modoCorrecaoAuditoria
+            ? `${trechosLancamento.length} trechos da grade carregados (${nomeTipoDia}). Altere os dados pendentes ou marque explicitamente uma viagem sem passageiros; somente essas linhas serão gravadas.`
+            : `${trechosLancamento.length} ${trechosLancamento.length === 1 ? 'trecho carregado' : 'trechos carregados'} da grade (${nomeTipoDia}). Clique no trecho para ver o R$ / km.`;
         lista.innerHTML = `<div class="table-responsive"><table class="table table-sm table-bordered align-middle mb-0">
-            <thead class="table-light"><tr>
+            <thead class="table-light"><tr>${modoCorrecaoAuditoria ? '<th>Incluir</th>' : ''}
                 <th>Carro</th><th>Sentido</th><th>Saída - Chegada</th><th>Rota</th>
                 <th>Motorista (qtd.)</th><th>Excesso (R$)</th>
                 <th>Comum (qtd.)</th><th>Escolar (qtd.)</th><th>VT (qtd.)</th>
                 <th>Gratuidade</th><th>Total Passageiro</th><th>KM</th>
             </tr></thead><tbody>${trechosLancamento.map(trecho => {
                 const id = String(trecho.id);
-                const lancamento = lancamentosPorTrecho.get(id) || {};
+                const horaSaida = formatarHoraLancamento(trecho.horario_saida);
+                const legadosNoHorario = legadosPorSaida.get(horaSaida) || [];
+                const lancamento = lancamentosPorTrecho.get(id)
+                    || (trechosPorSaida.get(horaSaida) === 1 && legadosNoHorario.length === 1 ? legadosNoHorario[0] : {})
+                    || {};
                 const kmValor = lancamento.km_rodado != null ? lancamento.km_rodado : trecho.distancia_km;
-                const entrada = (campo, valor) => `<input class="form-control form-control-sm" type="number" min="0" step="0.01" data-campo="${campo}" value="${Number(valor || 0)}" aria-label="${campo} do trecho ${formatarHoraLancamento(trecho.horario_saida)}">`;
-                const quantidade = (campo, valor) => `<input class="form-control form-control-sm" type="number" min="0" step="1" data-campo="${campo}" value="${Number(valor || 0)}" aria-label="${campo} do trecho ${formatarHoraLancamento(trecho.horario_saida)}">`;
-                const gratInput = (campo, valor) => `<input class="form-control form-control-sm" type="number" min="0" step="1" style="width:5.5rem" data-campo="${campo}" value="${Number(valor || 0)}" aria-label="${campo} do trecho ${formatarHoraLancamento(trecho.horario_saida)}">`;
+                const entrada = (campo, valor) => {
+                    const inicial = Number(valor || 0);
+                    return `<input class="form-control form-control-sm" type="number" min="0" step="0.01" data-campo="${campo}" data-original-value="${inicial}" value="${inicial}" aria-label="${campo} do trecho ${horaSaida}">`;
+                };
+                const quantidade = (campo, valor) => {
+                    const inicial = Number(valor || 0);
+                    return `<input class="form-control form-control-sm" type="number" min="0" step="1" data-campo="${campo}" data-original-value="${inicial}" value="${inicial}" aria-label="${campo} do trecho ${horaSaida}">`;
+                };
+                const gratInput = (campo, valor) => {
+                    const inicial = Number(valor || 0);
+                    return `<input class="form-control form-control-sm" type="number" min="0" step="1" style="width:5.5rem" data-campo="${campo}" data-original-value="${inicial}" value="${inicial}" aria-label="${campo} do trecho ${horaSaida}">`;
+                };
                 const sentido = trecho.ida_volta === 'IDA' ? 'primary' : 'secondary';
                 const camposGratuidade = ROTULOS_GRATUIDADE.map(({ campo, rotulo }) =>
                     `<div class="me-3"><label class="form-label small mb-0">${rotulo}</label>${gratInput(campo, lancamento[campo])}</div>`
                 ).join('');
                 return `<tr class="trecho-linha" role="button" style="cursor:pointer" title="Clique para ver o R$ / km" data-horario-operacao-id="${escaparHtml(id)}" data-lancamento-id="${escaparHtml(lancamento.id || '')}">
+                    ${modoCorrecaoAuditoria ? `<td><input class="form-check-input" type="checkbox" data-auditoria-confirmar aria-label="Incluir horário ${horaSaida} na correção"></td>` : ''}
                     <th class="text-nowrap">Carro ${escaparHtml(trecho.tabela)}</th>
                     <td><span class="badge text-bg-${sentido}">${escaparHtml(trecho.ida_volta)}</span></td>
                     <td class="text-nowrap">${escaparHtml(formatarHoraLancamento(trecho.horario_saida))} - ${escaparHtml(formatarHoraLancamento(trecho.horario_chegada))}</td>
@@ -350,7 +403,7 @@ let idLancamentoEdicao = null;
                     <td><span class="badge text-bg-secondary" data-total-passageiro>0</span></td>
                     <td>${entrada('km_rodado', kmValor)}</td>
                 </tr>
-                <tr data-detalhe-de="${escaparHtml(id)}" class="table-light" style="display:none"><td colspan="12">
+                <tr data-detalhe-de="${escaparHtml(id)}" class="table-light" style="display:none"><td colspan="${modoCorrecaoAuditoria ? 13 : 12}">
                     <div class="small text-muted mb-2" data-resumo-trecho></div>
                     ${EXIBIR_GRATUIDADE_DETALHADA ? `<div class="d-flex flex-wrap align-items-end">${camposGratuidade}<div class="me-3"><label class="form-label small mb-0 d-block">TOTAL GRATUIDADE</label><span class="badge text-bg-primary" data-gratuidade-detalhe-total>0</span></div></div>` : ''}
                 </td></tr>`;
@@ -387,8 +440,10 @@ let idLancamentoEdicao = null;
         const camposGratuidade = document.getElementById('camposGratuidade');
         const linkTabela = document.getElementById('linkTabela');
         const linkLancamento = document.getElementById('linkLancamento');
+        const linkIndicadores = document.getElementById('linkIndicadores');
         const operacional = setor === 'Operacional';
 
+        if (linkIndicadores) linkIndicadores.style.display = ['Administração', 'TI'].includes(setor) ? 'block' : 'none';
         if(linkTabela) linkTabela.style.display = 'block';
         if (linkLancamento) linkLancamento.style.display = operacional ? 'none' : '';
 
@@ -552,7 +607,19 @@ let idLancamentoEdicao = null;
                     }
                 }
             } else if (trechosLancamento.length) {
-                const viagens = [...document.querySelectorAll('#listaViagens tbody tr[data-horario-operacao-id]')].map(linhaViagem => ({
+                const linhasViagem = [...document.querySelectorAll('#listaViagens tbody tr[data-horario-operacao-id]')];
+                const linhasParaSalvar = modoCorrecaoAuditoria
+                    ? linhasViagem.filter(linhaViagem =>
+                        linhaViagem.querySelector('[data-auditoria-confirmar]')?.checked
+                        || [...linhaViagem.querySelectorAll('[data-campo]')].some(campo =>
+                            Number(campo.value || 0) !== Number(campo.dataset.originalValue || 0)))
+                    : linhasViagem;
+                if (modoCorrecaoAuditoria && linhasParaSalvar.length === 0) {
+                    alert('Nenhum trecho foi alterado ou marcado. Preencha os horários pendentes ou marque uma viagem sem passageiros.');
+                    btnSubmit.disabled = false;
+                    return;
+                }
+                const viagens = linhasParaSalvar.map(linhaViagem => ({
                     horario_operacao_id: Number(linhaViagem.dataset.horarioOperacaoId),
                     ...calcularValoresViagem(linhaViagem)
                 }));
@@ -577,6 +644,12 @@ let idLancamentoEdicao = null;
                 msg.textContent = idLancamentoEdicao ? 'Lançamento atualizado!' : 'Lançamento criado!';
                 msg.style.display = 'block';
                 setTimeout(() => msg.style.display = 'none', 3000);
+
+                if (modoCorrecaoAuditoria && trechosLancamento.length) {
+                    msg.textContent = 'Trechos alterados pela auditoria salvos.';
+                    await carregarViagensLancamento();
+                    return;
+                }
                 
                 formLancamento.reset();
                 idLancamentoEdicao = null;

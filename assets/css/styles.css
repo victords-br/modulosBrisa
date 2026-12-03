@@ -882,3 +882,335 @@ body.tela-home {
   border-color: transparent;
   font-weight: bold;
 }
+
+/* --- PAINEL DE INDICADORES --- */
+
+.indicadores-page .dashboard-conteudo {
+  background: #f4f7f6;
+}
+
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  border-left: 4px solid #2c5364;
+}
+
+.kpi-card.kpi-destaque {
+  border-left-color: #4facfe;
+  background: linear-gradient(180deg, #ffffff 0%, #f2f9ff 100%);
+}
+
+.kpi-rotulo {
+  color: #71807d;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.kpi-valor {
+  color: #193b38;
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-detalhe {
+  color: #8494a0;
+  font-size: 0.72rem;
+}
+
+.insight-card {
+  height: 100%;
+  padding: 0.9rem 1rem;
+  border: 1px solid #e2eae7;
+  border-left: 4px solid #2c5364;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.insight-card.insight-success { border-left-color: #3c8175; }
+.insight-card.insight-warning { border-left-color: #d99b28; }
+.insight-card.insight-primary { border-left-color: #4facfe; }
+.insight-card.insight-danger  { border-left-color: #c8543b; }
+
+.insight-titulo {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: #193b38;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.insight-texto {
+  color: #4a5b58;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.heatmap-tabela {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.heatmap-tabela th,
+.heatmap-tabela td {
+  text-align: center;
+  vertical-align: middle;
+  padding: 0.3rem 0.35rem;
+}
+
+.heatmap-linha-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #f8f9fa;
+  text-align: left !important;
+  font-weight: 700;
+  color: #273b37;
+}
+
+.heatmap-celula {
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.heatmap-vazia {
+  color: #c3cecb;
+  background: #fafcfb;
+}
+
+.metodologia-panel {
+  padding: 0.8rem 1rem;
+  border: 1px solid #dfe7e4;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.75);
+  color: #4a5b58;
+  font-size: 0.82rem;
+}
+
+.metodologia-panel summary {
+  color: #355a54;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.metodologia-conteudo {
+  padding-top: 0.75rem;
+}
+
+.metodologia-conteudo p {
+  margin-bottom: 0.45rem;
+  line-height: 1.45;
+}
+
+.indicadores-page .card-modern {
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.indicadores-page .card-modern:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(27, 57, 52, 0.09);
+}
+
+@keyframes indicadoresEntrada {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.indicadores-page #kpis > div,
+.indicadores-page #insights > div {
+  animation: indicadoresEntrada 420ms ease-out both;
+}
+
+.indicadores-page #kpis > div:nth-child(2),
+.indicadores-page #insights > div:nth-child(2) { animation-delay: 45ms; }
+.indicadores-page #kpis > div:nth-child(3),
+.indicadores-page #insights > div:nth-child(3) { animation-delay: 90ms; }
+.indicadores-page #kpis > div:nth-child(4),
+.indicadores-page #insights > div:nth-child(4) { animation-delay: 135ms; }
+.indicadores-page #kpis > div:nth-child(5) { animation-delay: 180ms; }
+.indicadores-page #kpis > div:nth-child(6) { animation-delay: 225ms; }
+.indicadores-page #kpis > div:nth-child(7) { animation-delay: 270ms; }
+.indicadores-page #kpis > div:nth-child(8) { animation-delay: 315ms; }
+
+.metodologia-panel[open] .metodologia-conteudo {
+  animation: indicadoresEntrada 220ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicadores-page .card-modern,
+  .indicadores-page .card-modern:hover {
+    transition: none;
+    transform: none;
+  }
+
+  .indicadores-page #kpis > div,
+  .indicadores-page #insights > div,
+  .metodologia-panel[open] .metodologia-conteudo {
+    animation: none;
+  }
+}
+
+.auditoria-card {
+  overflow: hidden;
+  border-left: 4px solid #d99b28;
+}
+
+.auditoria-acionador {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1rem 1.1rem;
+  border: 0;
+  background: transparent;
+  color: #273b37;
+  text-align: left;
+}
+
+.auditoria-acionador:hover {
+  background: #fbfcfa;
+}
+
+.auditoria-icone {
+  display: grid;
+  flex: 0 0 2.4rem;
+  width: 2.4rem;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 9px;
+  background: #fff4d7;
+  color: #956916;
+}
+
+.auditoria-intro {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.15rem;
+}
+
+.auditoria-intro strong {
+  font-size: 0.95rem;
+}
+
+.auditoria-intro small {
+  color: #71807d;
+  font-size: 0.78rem;
+}
+
+.auditoria-seta {
+  flex: 0 0 0.55rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin: 0 0.2rem 0.25rem;
+  border-right: 2px solid #71807d;
+  border-bottom: 2px solid #71807d;
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+
+#btnAuditoria[aria-expanded="true"] .auditoria-seta {
+  transform: rotate(225deg);
+}
+
+.auditoria-numero {
+  display: grid;
+  min-height: 4rem;
+  align-content: space-between;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #e4ebe8;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.auditoria-numero span {
+  color: #71807d;
+  font-size: 0.72rem;
+}
+
+.auditoria-numero strong {
+  color: #273b37;
+  font-size: 1.05rem;
+}
+
+.auditoria-ok strong { color: #236344; }
+.auditoria-pendente strong { color: #b42323; }
+.auditoria-revisao strong { color: #956916; }
+.auditoria-neutro strong { color: #687781; }
+
+.auditoria-grupo {
+  margin-top: 0.7rem;
+  padding: 0.85rem;
+  border: 1px solid #e2eae7;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.auditoria-grupo-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.auditoria-grupo-cabecalho > div {
+  display: grid;
+  gap: 0.12rem;
+}
+
+.auditoria-grupo-cabecalho small {
+  color: #71807d;
+  font-size: 0.75rem;
+}
+
+.auditoria-grupo ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auditoria-grupo li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid #edf1ef;
+  color: #4a5b58;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 575.98px) {
+  .auditoria-acionador {
+    flex-wrap: wrap;
+  }
+
+  .auditoria-intro {
+    flex-basis: calc(100% - 3.5rem);
+  }
+
+  .auditoria-grupo-cabecalho {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auditoria-seta {
+    transition: none;
+  }
+}

@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relatório Financeiro por Linha — Operação de 23/11/2026</title>
+<style>
+  :root {
+    --azul: #1e3a5f;
+    --azul-claro: #eef3f8;
+    --borda: #d3dce6;
+    --texto: #1f2733;
+    --ok: #1e7a44;
+    --alerta: #b3541e;
+    --critico: #a32020;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--texto);
+    line-height: 1.55;
+    margin: 0;
+    padding: 40px 24px 64px;
+    background: #f5f7fa;
+    font-size: 15px;
+  }
+  .folha {
+    max-width: 1000px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 48px 56px 56px;
+    border: 1px solid var(--borda);
+    border-radius: 6px;
+  }
+  header {
+    border-bottom: 3px solid var(--azul);
+    padding-bottom: 18px;
+    margin-bottom: 28px;
+  }
+  h1 {
+    font-size: 23px;
+    margin: 0 0 12px;
+    color: var(--azul);
+    line-height: 1.3;
+  }
+  .meta { font-size: 13.5px; color: #5a6675; }
+  .meta span { display: inline-block; margin-right: 22px; }
+  .meta strong { color: var(--texto); font-weight: 600; }
+  h2 {
+    font-size: 17px;
+    color: var(--azul);
+    margin: 34px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--borda);
+  }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+  p { margin: 10px 0; }
+  ul, ol { margin: 10px 0; padding-left: 22px; }
+  li { margin: 6px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 13.5px;
+  }
+  th, td {
+    border: 1px solid var(--borda);
+    padding: 7px 9px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th { background: var(--azul-claro); font-weight: 600; color: var(--azul); }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td.centro, th.centro { text-align: center; }
+  tfoot td { font-weight: 600; background: #fafbfc; }
+  .veredito {
+    background: var(--azul-claro);
+    border-left: 4px solid var(--azul);
+    padding: 16px 20px;
+    margin: 18px 0 6px;
+    border-radius: 0 4px 4px 0;
+  }
+  .veredito p { margin: 6px 0; }
+  .tag {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 10px;
+    letter-spacing: .3px;
+    white-space: nowrap;
+  }
+  .tag-ok { background: #e3f4e9; color: var(--ok); }
+  .tag-alerta { background: #fbeade; color: var(--alerta); }
+  .tag-critico { background: #fbe4e4; color: var(--critico); }
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-size: 12.5px;
+    background: #f2f4f7;
+    padding: 2px 5px;
+    border-radius: 3px;
+  }
+  .nota { font-size: 13px; color: #5a6675; font-style: italic; }
+  tr.linha-critica td { background: #fdf3f3; }
+  tr.linha-alerta td { background: #fdf8f2; }
+  footer {
+    margin-top: 40px;
+    padding-top: 14px;
+    border-top: 1px solid var(--borda);
+    font-size: 12.5px;
+    color: #6b7684;
+  }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 11pt; }
+    .folha { border: none; padding: 0; max-width: none; border-radius: 0; }
+    h2 { page-break-after: avoid; }
+    table { page-break-inside: auto; }
+    tr { page-break-inside: avoid; }
+    .tag { border: 1px solid currentColor; }
+  }
+</style>
+</head>
+<body>
+<div class="folha">
+
+  <header>
+    <h1>Relatório Financeiro por Linha — Operação de 23/11/2026<br>Conferência de lançamentos e horários em falta</h1>
+    <div class="meta">
+      <span><strong>Emitido por:</strong> TI — Sistema de Transporte</span>
+      <span><strong>Data de emissão:</strong> 02/12/2026</span>
+      <span><strong>Dia da operação:</strong> 23/11/2026 (segunda-feira — dia útil)</span>
+    </div>
+  </header>
+
+  <h2>1. Resumo executivo</h2>
+
+  <div class="veredito">
+    <p><strong>O dia 23/11/2026 não foi lançado por completo.</strong> A grade operacional previa <strong>182 horários</strong> (trechos) distribuídos em <strong>22 linhas</strong>. Apenas <strong>145</strong> desses horários contêm informação preenchida; <strong>37 horários estão sem informação (20,3% do total)</strong>, distribuídos em <strong>12 linhas</strong>.</p>
+    <p>Desses 37 horários sem informação: <strong>20 não têm nenhum lançamento</strong> e <strong>17 foram lançados mas ficaram com todos os valores zerados</strong> (linha criada, sem Motorista, Comum, Escolar, VT, Gratuidade ou Pagantes).</p>
+    <p><strong>Uma linha está 100% sem digitação:</strong> <strong>55 — TERMINAL X LAVA PÉS</strong>, com 8 horários previstos e nenhum lançamento. É a pendência mais grave.</p>
+    <p><strong>Destaque: a linha 37 — TERMINAL X RETIRO</strong> está com <strong>4 dos 6 horários lançados mas vazios</strong>. Ou seja, a linha existe na tela mas sem nenhum valor preenchido.</p>
+    <p><strong>Quem digitou:</strong> os 179 registros do dia foram lançados por <strong>Raissa Tavares</strong> (120 registros, em 24/11) e <strong>Domingos Júnior</strong> (59 registros, em 25/11).</p>
+  </div>
+
+  <h2>2. Números gerais</h2>
+
+  <table>
+    <tbody>
+      <tr><th>Linhas com grade no dia (dia útil)</th><td class="num">22</td></tr>
+      <tr><th>Horários previstos na grade</th><td class="num">182</td></tr>
+      <tr><th>Horários com informação preenchida</th><td class="num">145</td></tr>
+      <tr><th>Horários sem informação</th><td class="num">37 (20,3%)</td></tr>
+      <tr><th>&nbsp;&nbsp;• Sem nenhum lançamento</th><td class="num">20</td></tr>
+      <tr><th>&nbsp;&nbsp;• Lançado mas com valores zerados</th><td class="num">17</td></tr>
+      <tr><th>Linhas completas (todos os horários com informação)</th><td class="num">10</td></tr>
+      <tr><th>Linhas incompletas</th><td class="num">11</td></tr>
+      <tr><th>Linhas sem nenhum lançamento</th><td class="num">1</td></tr>
+      <tr><th>Total de registros lançados para o dia</th><td class="num">179</td></tr>
+    </tbody>
+  </table>
+
+  <p class="nota">Observação: o total de registros lançados (179) é maior que o número de horários da grade preenchidos (145). Isso ocorre porque alguns lançamentos foram gravados com horário diferente do previsto na grade, e alguns horários receberam mais de um lançamento — casos detalhados no item 6.</p>
+
+  <h2>3. Panorama por linha</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Linha</th>
+        <th class="num">Grade</th>
+        <th class="num">Com info</th>
+        <th class="num">Lançado vazio</th>
+        <th class="num">Sem lanç.</th>
+        <th class="num">Sem info</th>
+        <th>Responsável</th>
+        <th class="centro">Situação</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="linha-critica">
+        <td>55 TERMINAL X LAVA PÉS</td>
+        <td class="num">8</td><td class="num">0</td><td class="num">0</td><td class="num">8</td><td class="num"><strong>8</strong></td>
+        <td>— (ninguém)</td>
+        <td class="centro"><span class="tag tag-critico">SEM DIGITAÇÃO</span></td>
+      </tr>
+      <tr class="linha-alerta">
+        <td>46 CENTRAL DE ABSTECIMENTO X SANTO ANTONIO</td>
+        <td class="num">15</td><td class="num">10</td><td class="num">3</td><td class="num">2</td><td class="num"><strong>5</strong></td>
+        <td>Domingos Júnior — 25/11</td>
+        <td class="centro"><span class="tag tag-alerta">INCOMPLETA</span></td>
+      </tr>
+      <tr class="linha-alerta">
+        <td>25 TERMINAL X SAMBAITUBA</td>
+        <td class="num">32</td><td class="num">28</td><td class="num">3</td><td class="num">1</td><td class="num"><strong>4</strong></td>
+        <td>Domingos Júnior — 25/11</td>
+        <td class="centro"><span class="tag tag-alerta">INCOMPLETA</span></td>
+      </tr>
+      <tr class="linha-alerta">
+        <td>37 TERMINAL X RETIRO</td>
+        <td class="num">6</td><td class="num">2</td><td class="num">4</td><td class="num">0</td><td class="num"><strong>4</strong></td>
+        <td>Domingos Júnior — 25/11</td>
+        <td class="centro"><span class="tag tag-alerta">INCOMPLETA</span></td>
+      </tr>
+      <tr class="linha-alerta">
+        <td>57 TERMINAL X BANCO DO PEDRO</td>
+        <td class="num">10</td><td class="num">6</td><td class="num">1</td><td class="num">3</td><td class="num"><strong>4</strong></td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-alerta">INCOMPLETA</span></td>
+      </tr>
+      <tr class="linha-alerta">
+        <td>49 TERMINAL X CASTELO NOVO</td>
+        <td class="num">8</td><td class="num">5</td><td class="num">3</td><td class="num">0</td><td class="num"><strong>3</strong></td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-alerta">INCOMPLETA</span></td>
+      </tr>
+      <tr class="linha-alerta">
+        <td>54 TERMINAL X JAPU</td>
+        <td class="num">6</td><td class="num">4</td><td class="num">0</td><td class="num">2</td><td class="num"><strong>2</strong></td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-alerta">INCOMPLETA</span></td>
+      </tr>
+      <tr class="linha-alerta">
+        <td>71 CENTRAL DE ABSTECIMENTO X RIBEIRÃO BRANCO</td>
+        <td class="num">4</td><td class="num">2</td><td class="num">0</td><td class="num">2</td><td class="num"><strong>2</strong></td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-alerta">INCOMPLETA</span></td>
+      </tr>
+      <tr class="linha-alerta">
+        <td>72 TERMINAL X ASSENTAMENTO</td>
+        <td class="num">6</td><td class="num">4</td><td class="num">1</td><td class="num">1</td><td class="num"><strong>2</strong></td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-alerta">INCOMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>36 TERMINAL X PONTA DO RAMO</td>
+        <td class="num">10</td><td class="num">9</td><td class="num">1</td><td class="num">0</td><td class="num"><strong>1</strong></td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-alerta">INCOMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>39 TERMINAL X ITARIRI</td>
+        <td class="num">12</td><td class="num">11</td><td class="num">1</td><td class="num">0</td><td class="num"><strong>1</strong></td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-alerta">INCOMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>56 TERMINAL X ARITAGUA</td>
+        <td class="num">4</td><td class="num">3</td><td class="num">0</td><td class="num">1</td><td class="num"><strong>1</strong></td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-alerta">INCOMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>35 CENTRAL DE ABSTECIMENTO X SAPUCAEIRA</td>
+        <td class="num">8</td><td class="num">8</td><td class="num">2*</td><td class="num">0</td><td class="num">0</td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-ok">COMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>33 TEOTONIO VILELA X ACUIPE</td>
+        <td class="num">8</td><td class="num">8</td><td class="num">0</td><td class="num">0</td><td class="num">0</td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-ok">COMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>34 CENTRAL DE ABSTECIMENTO X BUZIOS</td>
+        <td class="num">4</td><td class="num">4</td><td class="num">0</td><td class="num">0</td><td class="num">0</td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-ok">COMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>38 TERMINAL X LAGOA ENCANTADA</td>
+        <td class="num">8</td><td class="num">8</td><td class="num">0</td><td class="num">0</td><td class="num">0</td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-ok">COMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>40 TEOTONIO VILELA X AGUAS DE OLIVENÇA</td>
+        <td class="num">6</td><td class="num">6</td><td class="num">0</td><td class="num">0</td><td class="num">0</td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-ok">COMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>47 CENTRAL DE ABSTECIMENTO X RIO DO ENGENHO</td>
+        <td class="num">10</td><td class="num">10</td><td class="num">0</td><td class="num">0</td><td class="num">0</td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-ok">COMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>50 TERMINAL X VILA OLIMPIO</td>
+        <td class="num">8</td><td class="num">8</td><td class="num">0</td><td class="num">0</td><td class="num">0</td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-ok">COMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>53 TERMINAL X MARIA JAPE</td>
+        <td class="num">6</td><td class="num">6</td><td class="num">0</td><td class="num">0</td><td class="num">0</td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-ok">COMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>58 CENTRAL DE ABSTECIMENTO X COUTO</td>
+        <td class="num">2</td><td class="num">2</td><td class="num">0</td><td class="num">0</td><td class="num">0</td>
+        <td>Domingos Júnior — 25/11</td>
+        <td class="centro"><span class="tag tag-ok">COMPLETA</span></td>
+      </tr>
+      <tr>
+        <td>69 TERMINAL X JOIA DO ATLANTICO</td>
+        <td class="num">1</td><td class="num">1</td><td class="num">0</td><td class="num">0</td><td class="num">0</td>
+        <td>Raissa Tavares — 24/11</td>
+        <td class="centro"><span class="tag tag-ok">COMPLETA</span></td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td>22 linhas</td>
+        <td class="num">182</td><td class="num">145</td><td class="num">17</td><td class="num">20</td><td class="num">37</td>
+        <td colspan="2"></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <p class="nota">“Sem info” = trechos sem nenhum lançamento com informação preenchida (= Grade − Com info). O asterisco (*) na linha 35 indica que os 2 lançamentos marcados como vazios coexistem com lançamentos preenchidos para os mesmos horários (há lançamento duplicado), por isso a linha continua “COMPLETA”. Horários de digitação em UTC (local = UTC−3).</p>
+
+  <h2>4. Horários sem informação (detalhamento)</h2>
+
+  <p>Abaixo, todos os <strong>37 horários do dia 23/11 que estão sem informação</strong> — ou seja, ou não receberam lançamento, ou foram lançados com todos os valores zerados (Motorista, Pagantes, Comum, Escolar, VT e Gratuidade = 0):</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Linha</th>
+        <th class="centro">Carro</th>
+        <th class="centro">Sentido</th>
+        <th class="centro">Saída prevista</th>
+        <th class="centro">Chegada prevista</th>
+        <th class="centro">Situação</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>25 TERMINAL X SAMBAITUBA</td><td class="centro">2</td><td class="centro">IDA</td><td class="centro">04:10</td><td class="centro">05:05</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>25 TERMINAL X SAMBAITUBA</td><td class="centro">2</td><td class="centro">IDA</td><td class="centro">12:00</td><td class="centro">13:25</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>25 TERMINAL X SAMBAITUBA</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">19:00</td><td class="centro">19:55</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>25 TERMINAL X SAMBAITUBA</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">20:30</td><td class="centro">21:20</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>36 TERMINAL X PONTA DO RAMO</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">23:20</td><td class="centro">00:41</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr class="linha-alerta"><td>37 TERMINAL X RETIRO</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">05:00</td><td class="centro">05:50</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr class="linha-alerta"><td>37 TERMINAL X RETIRO</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">06:00</td><td class="centro">08:30</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr class="linha-alerta"><td>37 TERMINAL X RETIRO</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">13:50</td><td class="centro">15:40</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr class="linha-alerta"><td>37 TERMINAL X RETIRO</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">19:40</td><td class="centro">21:40</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>39 TERMINAL X ITARIRI</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">23:20</td><td class="centro">00:25</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>46 CENTRAL DE ABSTECIMENTO X SANTO ANTONIO</td><td class="centro">2</td><td class="centro">IDA</td><td class="centro">06:30</td><td class="centro">07:50</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>46 CENTRAL DE ABSTECIMENTO X SANTO ANTONIO</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">12:00</td><td class="centro">14:00</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>46 CENTRAL DE ABSTECIMENTO X SANTO ANTONIO</td><td class="centro">2</td><td class="centro">IDA</td><td class="centro">15:00</td><td class="centro">17:00</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>46 CENTRAL DE ABSTECIMENTO X SANTO ANTONIO</td><td class="centro">2</td><td class="centro">VOLTA</td><td class="centro">17:00</td><td class="centro">19:30</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>46 CENTRAL DE ABSTECIMENTO X SANTO ANTONIO</td><td class="centro">2</td><td class="centro">IDA</td><td class="centro">21:20</td><td class="centro">23:30</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>49 TERMINAL X CASTELO NOVO</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">10:00</td><td class="centro">11:25</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>49 TERMINAL X CASTELO NOVO</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">17:10</td><td class="centro">18:25</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>49 TERMINAL X CASTELO NOVO</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">20:10</td><td class="centro">21:45</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>54 TERMINAL X JAPU</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">04:40</td><td class="centro">05:55</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>54 TERMINAL X JAPU</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">18:50</td><td class="centro">20:40</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr class="linha-critica"><td>55 TERMINAL X LAVA PÉS</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">05:00</td><td class="centro">06:00</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr class="linha-critica"><td>55 TERMINAL X LAVA PÉS</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">06:00</td><td class="centro">07:00</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr class="linha-critica"><td>55 TERMINAL X LAVA PÉS</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">12:00</td><td class="centro">12:55</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr class="linha-critica"><td>55 TERMINAL X LAVA PÉS</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">13:00</td><td class="centro">13:40</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr class="linha-critica"><td>55 TERMINAL X LAVA PÉS</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">14:00</td><td class="centro">14:55</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr class="linha-critica"><td>55 TERMINAL X LAVA PÉS</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">15:00</td><td class="centro">15:55</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr class="linha-critica"><td>55 TERMINAL X LAVA PÉS</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">17:00</td><td class="centro">17:55</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr class="linha-critica"><td>55 TERMINAL X LAVA PÉS</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">18:00</td><td class="centro">19:55</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>56 TERMINAL X ARITAGUA</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">04:50</td><td class="centro">05:45</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>57 TERMINAL X BANCO DO PEDRO</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">05:00</td><td class="centro">05:55</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>57 TERMINAL X BANCO DO PEDRO</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">09:00</td><td class="centro">11:55</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>57 TERMINAL X BANCO DO PEDRO</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">16:50</td><td class="centro">18:10</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>57 TERMINAL X BANCO DO PEDRO</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">19:35</td><td class="centro">21:00</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td>71 CENTRAL DE ABSTECIMENTO X RIBEIRÃO BRANCO</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">05:00</td><td class="centro">05:55</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>71 CENTRAL DE ABSTECIMENTO X RIBEIRÃO BRANCO</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">13:00</td><td class="centro">14:55</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>72 TERMINAL X ASSENTAMENTO</td><td class="centro">1</td><td class="centro">IDA</td><td class="centro">05:00</td><td class="centro">06:20</td><td class="centro"><span class="tag tag-critico">SEM LANÇAMENTO</span></td></tr>
+      <tr><td>72 TERMINAL X ASSENTAMENTO</td><td class="centro">1</td><td class="centro">VOLTA</td><td class="centro">13:30</td><td class="centro">14:25</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+    </tbody>
+  </table>
+
+  <p class="nota">Legenda: <span class="tag tag-critico">SEM LANÇAMENTO</span> = não há registro algum de lançamento para esse horário. <span class="tag tag-alerta">LANÇADO VAZIO</span> = existe um lançamento, mas todos os valores (Motorista, Pagantes, Comum, Escolar, VT e Gratuidade) estão zerados.</p>
+
+  <h3>4.1. Exemplo comparativo — linha 37 TERMINAL X RETIRO (caso de “lançado vazio”)</h3>
+
+  <p>A linha <strong>37 TERMINAL X RETIRO</strong> ilustra bem por que a conferência precisa olhar os valores, e não só se a linha existe. Dos 6 horários previstos, <strong>2 foram preenchidos</strong> e <strong>4 ficaram vazios</strong>:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th class="centro">Horário</th>
+        <th class="centro">Motorista (qtd.)</th>
+        <th class="centro">Pagantes (R$)</th>
+        <th class="centro">Comum</th>
+        <th class="centro">Escolar</th>
+        <th class="centro">VT</th>
+        <th class="centro">Gratuidade</th>
+        <th class="centro">Situação</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td class="centro">02:40 – 04:20</td><td class="centro">40</td><td class="centro">R$ 192,00</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro"><span class="tag tag-ok">PREENCHIDO</span></td></tr>
+      <tr class="linha-alerta"><td class="centro">05:00 – 05:50</td><td class="centro">0</td><td class="centro">R$ 0,00</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr class="linha-alerta"><td class="centro">06:00 – 08:30</td><td class="centro">0</td><td class="centro">R$ 0,00</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr><td class="centro">11:40 – 13:30</td><td class="centro">27</td><td class="centro">R$ 129,60</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro"><span class="tag tag-ok">PREENCHIDO</span></td></tr>
+      <tr class="linha-alerta"><td class="centro">13:50 – 15:40</td><td class="centro">0</td><td class="centro">R$ 0,00</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+      <tr class="linha-alerta"><td class="centro">17:30 – 19:20</td><td class="centro">14</td><td class="centro">R$ 67,20</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro"><span class="tag tag-ok">PREENCHIDO</span></td></tr>
+      <tr class="linha-alerta"><td class="centro">19:40 – 21:40</td><td class="centro">0</td><td class="centro">R$ 0,00</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro">0</td><td class="centro"><span class="tag tag-alerta">LANÇADO VAZIO</span></td></tr>
+    </tbody>
+  </table>
+
+  <p><strong>Como ler o exemplo:</strong> os horários <strong>05:00, 06:00, 13:50 e 19:40</strong> aparecem na tela com uma linha, mas todos os campos estão zerados. Para efeito de conferência financeira, isso equivale a um horário <strong>não lançado</strong>. Por isso a linha 37 aparece como <span class="tag tag-alerta">INCOMPLETA</span> no item 3.</p>
+
+  <p class="nota">Valores extraídos da tela de lançamentos do dia 23/11/2026 fornecida pela operação.</p>
+
+  <h2>5. Quem digitou os dados do dia 23/11</h2>
+
+  <p>Registro extraído do histórico de auditoria do banco, considerando todas as operações sobre lançamentos do dia 23/11/2026:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Responsável</th>
+        <th>Operação</th>
+        <th class="num">Registros</th>
+        <th>Início</th>
+        <th>Último</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Raissa Tavares</td><td>Inclusão (lançamento novo)</td><td class="num">120</td><td>24/11 13:15</td><td>24/11 15:13</td></tr>
+      <tr><td>Raissa Tavares</td><td>Alteração</td><td class="num">122</td><td>24/11 13:15</td><td>24/11 15:13</td></tr>
+      <tr><td>Domingos Júnior</td><td>Inclusão (lançamento novo)</td><td class="num">59</td><td>25/11 12:57</td><td>25/11 15:41</td></tr>
+      <tr><td>Domingos Júnior</td><td>Alteração</td><td class="num">120</td><td>25/11 13:07</td><td>25/11 15:48</td></tr>
+    </tbody>
+  </table>
+
+  <ul>
+    <li>As inclusões somam <strong>179 registros</strong> (120 + 59), exatamente o total lançado para o dia 23/11.</li>
+    <li>A digitação de <strong>Raissa Tavares</strong> ocorreu em <strong>24/11</strong> (madrugada/tarde local) e a de <strong>Domingos Júnior</strong> em <strong>25/11</strong> — ou seja, os dados do dia 23/11 foram lançados <strong>de 1 a 2 dias depois</strong>.</li>
+  </ul>
+
+  <p class="nota">Horários em UTC. Para o horário local da operação (UTC−3), subtraia 3 horas: por exemplo, 24/11 13:15 UTC = 24/11 10:15 local.</p>
+
+  <h2>6. Ressalvas importantes</h2>
+
+  <h3>6.1. Horários marcados como “sem informação” que podem ter sido digitados com hora diferente</h3>
+
+  <p>Alguns horários marcados como “sem lançamento” têm, na grade, um horário muito próximo a um lançamento existente — o que sugere que <strong>a viagem foi digitada, mas com a hora diferente da prevista</strong>. Os casos mais evidentes:</p>
+
+  <table>
+    <thead>
+      <tr><th>Linha</th><th class="centro">Hora prevista (grade)</th><th class="centro">Hora lançada no sistema</th><th class="centro">Diferença</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>57 TERMINAL X BANCO DO PEDRO</td><td class="centro">05:00</td><td class="centro">04:50</td><td class="centro">−10 min</td></tr>
+      <tr><td>57 TERMINAL X BANCO DO PEDRO</td><td class="centro">09:00</td><td class="centro">09:20</td><td class="centro">+20 min</td></tr>
+      <tr><td>57 TERMINAL X BANCO DO PEDRO</td><td class="centro">16:50</td><td class="centro">16:20</td><td class="centro">−30 min</td></tr>
+      <tr><td>56 TERMINAL X ARITAGUA</td><td class="centro">04:50</td><td class="centro">04:55</td><td class="centro">+5 min</td></tr>
+    </tbody>
+  </table>
+
+  <p>Recomendação: conferir esses quatro casos manualmente na tela de lançamentos. Se confirmados como “digitados com hora divergente”, o número real de horários em falta cai de 37 para 33.</p>
+
+  <h3>6.2. Linhas com mais lançamentos que a grade</h3>
+
+  <p>Algumas linhas têm mais registros lançados do que horários previstos, o que indica horários gravados fora do padrão da grade (ex.: 58 COUTO, 69 JOIA DO ATLANTICO, 46 SANTO ANTONIO, 33 ACUIPE e 25 SAMBAITUBA).</p>
+
+  <h3>6.3. Lançamentos vazios (linha existe, mas com valores zerados)</h3>
+
+  <p>Esta foi a principal correção em relação à primeira versão do relatório. A simples existência de uma linha de lançamento não significa que o horário foi preenchido — é necessário que <strong>pelo menos um valor</strong> (Motorista, Pagantes, Comum, Escolar, VT ou Gratuidade) seja maior que zero. Os 17 casos marcados como <span class="tag tag-alerta">LANÇADO VAZIO</span> no item 4 foram identificados por esse critério.</p>
+
+  <h3>6.4. Método de conferência</h3>
+
+  <ul>
+    <li>A comparação foi feita entre os <strong>horários previstos na grade operacional de dia útil</strong> (<code>horarios_operacao</code>, tipo de dia = útil) e os <strong>lançamentos efetivamente gravados</strong> para 23/11/2026, casados por linha + horário de saída.</li>
+    <li>Um horário é considerado <strong>“com informação”</strong> quando existe um lançamento com pelo menos um dos campos de quantidade/valor maior que zero. Caso contrário (linha inexistente ou todos zerados), é contado como <strong>“sem informação”</strong>.</li>
+    <li>Data, hora e autoria vêm do <strong>registro de auditoria do banco</strong> (<code>audit_logs</code>), gravado automaticamente e impossível de desativar pelo usuário do sistema.</li>
+  </ul>
+
+  <h2>7. Conclusão</h2>
+
+  <div class="veredito">
+    <p>A afirmação de que “no dia 23/11 foi tudo digitado” <strong>não se confirma</strong>. Dos 182 horários previstos, <strong>37 estão sem informação</strong>: <strong>20 sem nenhum lançamento</strong> e <strong>17 lançados mas com valores zerados</strong>. A linha mais crítica é a <strong>55 — TERMINAL X LAVA PÉS</strong>, com os 8 horários sem lançamento.</p>
+    <p>Destaca-se a <strong>linha 37 — TERMINAL X RETIRO</strong>, que tem os 6 horários criados na tela, mas <strong>4 deles estão completamente zerados</strong> (Motorista 0, Pagantes R$0, Comum/Escolar/VT/Gratuidade 0). Para efeito financeiro, esses 4 horários devem ser tratados como não lançados.</p>
+    <p>Do total de 179 registros, <strong>120 foram lançados por Raissa Tavares</strong> (24/11) e <strong>59 por Domingos Júnior</strong> (25/11).</p>
+    <p>Ação recomendada: solicitar a complementação dos <strong>37 horários sem informação</strong> (20 para lançar + 17 para preencher).</p>
+  </div>
+
+  <footer>
+    Relatório gerado pelo módulo de Controle Financeiro — Sistema de Transporte (Brisa).<br>
+    Base: grade operacional de dia útil, lançamentos de 23/11/2026 e histórico de auditoria do banco de dados.
+  </footer>
+
+</div>
+</body>
+</html>
