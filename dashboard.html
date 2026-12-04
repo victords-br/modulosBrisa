@@ -26,10 +26,10 @@
                 <nav class="flex-column nav">
                     <a class="mb-2 nav-link text-warning" href="index.html" title="Escolher Módulo"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5zm8 0A1.5 1.5 0 0 1 10.5 9h3a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5h-3A1.5 1.5 0 0 1 9 13.5z"></path>
-                        </svg><span class="rotulo">Escolher Módulo</span></a><a id="linkLancamento" class="mb-2 nav-link active" onclick="mostrarAba(&#39;lancamento&#39;)" title="Novo Lançamento"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+                        </svg><span class="rotulo">Escolher Módulo</span></a><a id="linkLancamento" class="mb-2 nav-link active" data-aba="lancamento" title="Novo Lançamento"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M8.5 6a.5.5 0 0 0-1 0v1.5H6a.5.5 0 0 0 0 1h1.5V10a.5.5 0 0 0 1 0V8.5H10a.5.5 0 0 0 0-1H8.5z"></path>
                             <path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1z"></path>
-                        </svg><span class="rotulo">Novo Lançamento</span></a><a id="linkTabela" class="mb-2 nav-link" onclick="mostrarAba(&#39;tabela&#39;)" title="Ver Todos" style="display:none;"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
+                        </svg><span class="rotulo">Novo Lançamento</span></a><a id="linkTabela" class="mb-2 nav-link" data-aba="tabela" title="Ver Todos" style="display:none;"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M0 2.5A1.5 1.5 0 0 1 1.5 1h13A1.5 1.5 0 0 1 16 2.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 13.5zm1.5-.5a.5.5 0 0 0-.5.5V5h14V2.5a.5.5 0 0 0-.5-.5zM1 6v3h4V6zm5 0v3h4V6zm5 0v3h4V6zM1 10v3.5a.5.5 0 0 0 .5.5H5v-4zm5 0v4h4v-4zm5 0v4h3.5a.5.5 0 0 0 .5-.5V10z"></path>
                         </svg><span class="rotulo">Ver Todos</span></a><a id="linkIndicadores" class="mb-2 nav-link" href="indicadores.html" title="Indicadores Gerenciais" style="display:none;"><svg class="bi me-2" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M4 11H2v3h2zm5-4H7v7h2zm5-5h-2v12h2zm-2-1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zm-5 5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1zm-5 4a1 1 0 0 0-1 1v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1z"></path>
@@ -139,10 +139,10 @@
                             </thead>
                             <tbody id="tabelaCorpo"></tbody>
                         </table>
-                    </div>
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-top pt-3 mt-2 flex-shrink-0">
-                        <span id="statusPeriodoTabela" class="small text-muted" role="status" aria-live="polite"></span>
-                        <button id="btnCarregarMaisDias" class="btn btn-outline-secondary btn-sm" type="button" hidden>Carregar mais dias</button>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 border-top pt-3 mt-2">
+                            <span id="statusPeriodoTabela" class="small text-muted" role="status" aria-live="polite"></span>
+                            <button id="btnCarregarMaisDias" class="btn btn-outline-secondary btn-sm" type="button" hidden>Carregar mais dias</button>
+                        </div>
                     </div>
                 </div>
             </div>

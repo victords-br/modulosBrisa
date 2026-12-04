@@ -1,5 +1,5 @@
-// Painel de Indicadores Gerenciais (Controle Financeiro)
-// Acesso restrito aos setores Administração e TI (frontend via accessControl.js e backend via RPC).
+// Indicadores gerenciais (Administração/TI) e auditoria exclusiva para Financeiro.
+// As RPCs de indicadores permanecem protegidas no backend para Administração e TI.
 // Fonte de dados: RPC public.obter_indicadores_consolidados(p_data_inicio, p_data_fim).
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -12,6 +12,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!context) {
         return;
     }
+    const auditoriaSomente = context.sector === 'Financeiro';
 
     const infoUsuario = document.getElementById('infoUsuario');
     if (infoUsuario) {
@@ -32,6 +33,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const listaPendenciasAuditoria = document.getElementById('listaPendenciasAuditoria');
     const diasSemGradeAuditoria = document.getElementById('diasSemGradeAuditoria');
     const modelosMistosAuditoria = document.getElementById('modelosMistosAuditoria');
+
+    if (auditoriaSomente) {
+        document.body.classList.add('auditoria-financeiro');
+        document.querySelector('.dashboard-conteudo h2').textContent = 'Auditoria da Grade Operacional';
+        document.querySelector('.dashboard-conteudo p.text-muted').textContent = 'Conferência e correção de pendências dos lançamentos por linha e horário.';
+        elSelo.hidden = true;
+        elLinha.parentElement.hidden = true;
+        elLinha.closest('.card')?.querySelector('.small.text-muted.mt-2')?.setAttribute('hidden', '');
+        document.querySelector('.metodologia-panel').hidden = true;
+        document.getElementById('painelIndicadores').hidden = true;
+    }
 
     const graficos = {};
     let carregando = false;
@@ -736,7 +748,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    document.getElementById('btnAplicar').addEventListener('click', () => {
+    document.getElementById('btnAplicar').addEventListener('click', async () => {
         const inicio = elDataInicio.value;
         const fim = elDataFim.value;
         if (!inicio || !fim) {
@@ -749,19 +761,25 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         chaveAuditoriaCarregada = '';
         document.getElementById('badgeAuditoria').textContent = 'Conferir período';
+        if (auditoriaSomente) {
+            await carregarAuditoria(true);
+            return;
+        }
         if (!painelAuditoria.hidden) {
             carregarAuditoria(true);
         }
         carregar(inicio, fim, elLinha.value || null);
     });
 
-    try {
-        await carregarLinhasFiltro();
-    } catch (error) {
-        console.error('Falha ao carregar linhas do filtro:', error);
+    if (!auditoriaSomente) {
+        try {
+            await carregarLinhasFiltro();
+        } catch (error) {
+            console.error('Falha ao carregar linhas do filtro:', error);
+        }
+        await carregar(elDataInicio.value, elDataFim.value, elLinha.value || null);
     }
-    await carregar(elDataInicio.value, elDataFim.value, elLinha.value || null);
-    if (parametrosPagina.get('abrir_auditoria') === '1') {
+    if (auditoriaSomente || parametrosPagina.get('abrir_auditoria') === '1') {
         painelAuditoria.hidden = false;
         btnAuditoria.setAttribute('aria-expanded', 'true');
         await carregarAuditoria();

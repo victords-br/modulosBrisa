@@ -7,7 +7,7 @@ window.modulePermissions = {
     escala: ['Administração', 'Operacional', 'TI'],
     usuarios: ['TI'],
     auditoria: ['TI'],
-    indicadores: ['Administração', 'TI'],
+    indicadores: ['Administração', 'Financeiro', 'TI'],
     motorista: ['Motorista']
 };
 

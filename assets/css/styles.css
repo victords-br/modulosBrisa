@@ -184,16 +184,19 @@ body.tela-dashboard.sidebar-recolhida {
 
 @media (min-width: 768px) {
   body.dashboard-tabela {
-    height: 100vh;
-    overflow: hidden;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
 
   .dashboard-tabela .dashboard-shell {
-    height: 100vh;
-    min-height: 0;
+    min-height: 100vh;
   }
 
   .dashboard-tabela .sidebar-dashboard {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
     height: 100vh;
     min-height: 0;
     overflow-y: auto;
@@ -216,16 +219,12 @@ body.tela-dashboard.sidebar-recolhida {
   }
 
   .dashboard-tabela .dashboard-conteudo {
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    min-height: 100vh;
+    overflow: visible;
   }
 
   .dashboard-tabela #abaTabela {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: hidden;
+    overflow: visible;
   }
 
   .dashboard-tabela .dashboard-filtros {
@@ -255,9 +254,8 @@ body.tela-dashboard.sidebar-recolhida {
   }
 
   .dashboard-tabela #abaTabela > .table-responsive {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
   }
 
   .dashboard-tabela #abaTabela thead th {

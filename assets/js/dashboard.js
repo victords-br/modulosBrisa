@@ -59,7 +59,7 @@ let idLancamentoEdicao = null;
         const dataAuditoria = parametros.get('data');
         const linhaAuditoria = parametros.get('linha_id');
         if (parametros.get('auditoria') === '1'
-            && ['Administração', 'TI'].includes(setorUsuario)
+            && ['Administração', 'Financeiro', 'TI'].includes(setorUsuario)
             && /^\d{4}-\d{2}-\d{2}$/.test(dataAuditoria || '')
             && linhaAuditoria
             && [...document.getElementById('linha').options].some(option => option.value === linhaAuditoria)) {
@@ -1209,6 +1209,14 @@ let idLancamentoEdicao = null;
             alert('Não foi possível carregar o lançamento para edição. Verifique a permissão no banco de dados.');
         }
     };
+
+    // Navegação das abas sem handlers JavaScript inline no HTML.
+    document.querySelectorAll('[data-aba]').forEach(link => {
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            window.mostrarAba(link.dataset.aba);
+        });
+    });
 
     // Event listeners para os botões de filtro na tabela
     const btnCarregarMaisDias = document.getElementById('btnCarregarMaisDias');

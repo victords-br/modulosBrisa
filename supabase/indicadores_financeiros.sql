@@ -225,8 +225,8 @@ AS $$
 DECLARE
     v_setor text := public.current_user_sector();
 BEGIN
-    IF coalesce(v_setor, '') NOT IN ('Administração', 'TI') THEN
-        RAISE EXCEPTION 'Apenas os setores Administração e TI podem auditar os lançamentos.' USING ERRCODE = '42501';
+    IF coalesce(v_setor, '') NOT IN ('Administração', 'Financeiro', 'TI') THEN
+        RAISE EXCEPTION 'Seu setor não pode auditar os lançamentos.' USING ERRCODE = '42501';
     END IF;
 
     IF p_data_inicio IS NULL OR p_data_fim IS NULL OR p_data_fim < p_data_inicio THEN
