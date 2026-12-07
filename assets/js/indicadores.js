@@ -244,7 +244,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             kpiCard('KM rodado', fmtDec.format(r.km), `${fmtDec.format(r.km_medio_viagem)} km por viagem`),
             kpiCard('Total financeiro', fmtMoeda.format(r.receita), `${fmtMoeda.format(r.ticket_medio)} por passageiro`),
             kpiCard('Aproveitamento geral', fmtDec.format(r.passageiros_por_km), 'passageiros por KM', true),
-            kpiCard('Total financeiro por KM', fmtMoeda.format(r.receita_por_km), 'R$ por KM'),
+            kpiCard('R$/KM', fmtMoeda.format(r.receita_por_km), 'R$ por KM'),
             kpiCard('Total por passageiro', fmtMoeda.format(r.ticket_medio), 'inclui gratuidades e valores de garagem/excesso'),
             ...(r.improdutivas !== undefined ? [
                 kpiCard('Viagens improdutivas', fmtInt.format(r.improdutivas), `${fmtDec.format(r.km_improdutivo)} km realizados sem passageiros`),
