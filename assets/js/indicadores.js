@@ -43,6 +43,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         elLinha.closest('.card')?.querySelector('.small.text-muted.mt-2')?.setAttribute('hidden', '');
         document.querySelector('.metodologia-panel').hidden = true;
         document.getElementById('painelIndicadores').hidden = true;
+    } else {
+        const linkPainelLinhas = document.getElementById('linkPainelLinhas');
+        if (linkPainelLinhas) linkPainelLinhas.hidden = false;
     }
 
     const graficos = {};

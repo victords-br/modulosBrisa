@@ -43,5 +43,27 @@ document.addEventListener('DOMContentLoaded', async () => {
         aviso.hidden = false;
     }
 
+    const destinosModulos = {
+        financeiro: 'dashboard.html',
+        indicadores: 'indicadores.html',
+        linhas: 'linhas.html',
+        os: 'https://brisafrota.netlify.app/login.html',
+        escala: 'escala.html',
+        usuarios: 'ti.html'
+    };
+    const modulosIndisponiveis = new Set(['checklist', 'combustivel', 'portaria']);
+
+    document.querySelectorAll('.system-card[data-module]').forEach(card => {
+        card.addEventListener('click', () => {
+            const modulo = card.dataset.module;
+            const destino = destinosModulos[modulo];
+            if (destino) {
+                window.location.href = destino;
+            } else if (modulosIndisponiveis.has(modulo)) {
+                window.alert('O módulo selecionado ainda não está disponível neste sistema.');
+            }
+        });
+    });
+
     document.body.classList.remove('portal-loading');
 });

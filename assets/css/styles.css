@@ -958,6 +958,51 @@ body.tela-home {
   font-size: 0.72rem;
 }
 
+.grafico-rosca-wrap {
+  position: relative;
+  width: min(100%, 360px);
+  height: 270px;
+  margin: 0 auto;
+}
+
+.grafico-rosca-insight {
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  z-index: 1;
+  display: flex;
+  width: 46%;
+  transform: translate(-50%, -50%);
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  color: #52615f;
+  text-align: center;
+  pointer-events: none;
+}
+
+.grafico-rosca-insight span {
+  max-width: 100%;
+  overflow: hidden;
+  color: #71807d;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grafico-rosca-insight strong {
+  color: #193b38;
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+
+.grafico-rosca-insight small {
+  color: #8494a0;
+  font-size: 0.62rem;
+  line-height: 1.2;
+}
+
 .insight-card {
   height: 100%;
   padding: 0.9rem 1rem;

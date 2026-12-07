@@ -8,6 +8,7 @@ window.modulePermissions = {
     usuarios: ['TI'],
     auditoria: ['TI'],
     indicadores: ['Administração', 'Financeiro', 'TI'],
+    linhas: ['Administração', 'TI'],
     motorista: ['Motorista']
 };
 
