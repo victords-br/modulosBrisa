@@ -56,6 +56,7 @@
                         <p class="small text-muted mb-0">Consulte cada escala pelo código e veja todas as viagens, mesmo quando mudam de linha.</p>
                     </div><div class="d-flex flex-wrap gap-2">
                         <button class="btn btn-outline-success" id="btnGerarPdfEscala" type="button">Gerar PDF</button>
+                        <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalCarregarGrade" type="button">Carregar grade</button>
                         <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalReplicarEscala" type="button">Replicar dia</button>
                         <button class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#modalEscalaOperacional" type="button">Nova escala por código</button>
                         <button class="btn btn-primary-custom" data-bs-toggle="modal" data-bs-target="#modalEscala" type="button"><svg class="bi bi-plus-circle me-1" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="currentColor" viewBox="0 0 16 16">
@@ -159,6 +160,30 @@
                         <button class="btn btn-primary-custom" id="btnConfirmarReplicacao" type="submit">Replicar escalas</button>
                     </div>
                 </form>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modalCarregarGrade" tabindex="-1" aria-labelledby="tituloModalCarregarGrade" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header text-white bg-dark">
+                    <h5 class="modal-title" id="tituloModalCarregarGrade">Carregar viagens da grade</h5>
+                    <button class="btn-close btn-close-white" data-bs-dismiss="modal" type="button" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label fw-semibold" for="gradeEscalaOperacional">Escala operacional</label><select class="form-select" id="gradeEscalaOperacional"><option value="">Selecione a escala...</option></select></div>
+                        <div class="col-md-3"><label class="form-label fw-semibold" for="gradeData">Data</label><input class="form-control" id="gradeData" type="date"></div>
+                        <div class="col-md-3"><label class="form-label fw-semibold" for="gradeLinha">Linha da grade</label><select class="form-select" id="gradeLinha"><option value="">Selecione a linha...</option></select></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold" for="gradeCarro">Carro (tabela da grade)</label><select class="form-select" id="gradeCarro"><option value="">Todos os carros (tabelas da grade)</option></select><div class="form-text">Deixe em "Todos os carros" para importar as viagens de todas as tabelas da linha.</div></div>
+                    </div>
+                    <p class="small text-muted mt-2 mb-2" id="gradeTipoDiaAviso"></p>
+                    <div id="gradePreview" class="grade-preview"><p class="text-muted small mb-0">Selecione linha e data para carregar os trechos da grade.</p></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Cancelar</button>
+                    <button class="btn btn-primary-custom" id="btnConfirmarGrade" type="button" disabled>Importar viagens</button>
+                </div>
             </div>
         </div>
     </div>

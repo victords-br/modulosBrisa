@@ -692,7 +692,7 @@ body.tela-dashboard.sidebar-recolhida {
 
 .escala-turno-dados {
   display: grid;
-  grid-template-columns: minmax(90px, 0.8fr) minmax(130px, 0.9fr) minmax(150px, 1.1fr) minmax(115px, 0.9fr) minmax(170px, 1.4fr);
+  grid-template-columns: minmax(90px, 0.8fr) minmax(130px, 0.9fr) minmax(150px, 1.1fr) minmax(160px, 1.1fr) minmax(115px, 0.9fr) minmax(170px, 1.4fr);
   align-items: start;
   gap: 0.75rem 1rem;
   min-width: 0;
@@ -706,6 +706,7 @@ body.tela-dashboard.sidebar-recolhida {
 
 .escala-turno-data,
 .escala-turno-linha,
+.escala-turno-motorista,
 .escala-turno-carro,
 .escala-turno-trajeto {
   display: grid;
@@ -715,6 +716,7 @@ body.tela-dashboard.sidebar-recolhida {
 
 .escala-turno-data > span,
 .escala-turno-linha > span,
+.escala-turno-motorista > span,
 .escala-turno-carro > span,
 .escala-turno-trajeto > span {
   color: #788783;
@@ -724,6 +726,7 @@ body.tela-dashboard.sidebar-recolhida {
 
 .escala-turno-data strong,
 .escala-turno-linha strong,
+.escala-turno-motorista strong,
 .escala-turno-carro strong,
 .escala-turno-trajeto strong {
   overflow-wrap: anywhere;
@@ -757,6 +760,195 @@ body.tela-dashboard.sidebar-recolhida {
   min-width: 0;
   padding-top: 0.7rem;
   border-top: 1px solid #edf1ef;
+}
+
+.grade-preview {
+  max-height: 320px;
+  overflow: auto;
+  border: 1px solid #e2e8e6;
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  background: #fbfdfc;
+}
+
+.escala-sentido {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(44, 83, 100, 0.1);
+  color: #2c5364;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  vertical-align: middle;
+}
+
+.escala-tabela-wrap {
+  border-top: 1px solid #edf1ef;
+}
+
+.escala-tabela {
+  font-size: 0.8rem;
+}
+
+.escala-tabela > :not(caption) > * > * {
+  padding: 0.4rem 0.6rem;
+  border-bottom-color: #eef2f0;
+}
+
+.escala-tabela thead th {
+  color: #6d7c78;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: #f7faf9;
+}
+
+.escala-tabela tbody tr:hover {
+  background: #f4f9f7;
+}
+
+.escala-tabela-hora {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: #235a55;
+}
+
+.escala-tabela-hora > span {
+  margin: 0 0.25rem;
+  color: #a0afaa;
+}
+
+.escala-tabela .escala-acoes {
+  margin-left: 0;
+  justify-content: flex-end;
+}
+
+.escala-admin {
+  border-bottom: 1px solid #edf1ef;
+}
+
+.escala-admin > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  list-style: none;
+  color: #355a54;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: #f8fbfa;
+}
+
+.escala-admin > summary::-webkit-details-marker {
+  display: none;
+}
+
+.escala-admin > summary::after {
+  content: '▾';
+  margin-left: 0.5rem;
+  color: #8a9a95;
+  transition: transform 160ms ease;
+}
+
+.escala-admin[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.escala-admin-badges {
+  color: #80908b;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.escala-admin-corpo {
+  padding: 0.85rem 1rem 1rem;
+  border-top: 1px solid #edf1ef;
+}
+
+.escala-tabela-wrap {
+  border-top: 1px solid #edf1ef;
+}
+
+.escala-tabela {
+  font-size: 0.8rem;
+}
+
+.escala-tabela > :not(caption) > * > * {
+  padding: 0.4rem 0.6rem;
+  border-bottom-color: #eef2f0;
+}
+
+.escala-tabela thead th {
+  color: #6d7c78;
+  font-size: 0.66rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  background: #f7faf9;
+}
+
+.escala-tabela tbody tr:hover {
+  background: #f4f9f7;
+}
+
+.escala-tabela-hora {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: #235a55;
+}
+
+.escala-tabela-hora > span {
+  margin: 0 0.25rem;
+  color: #a0afaa;
+}
+
+.escala-tabela .escala-acoes {
+  margin-left: 0;
+  justify-content: flex-end;
+}
+
+.escala-admin {
+  border-bottom: 1px solid #edf1ef;
+}
+
+.escala-admin > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  list-style: none;
+  color: #355a54;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: #f8fbfa;
+}
+
+.escala-admin > summary::-webkit-details-marker {
+  display: none;
+}
+
+.escala-admin > summary::after {
+  content: '▾';
+  margin-left: 0.5rem;
+  color: #8a9a95;
+  transition: transform 160ms ease;
+}
+
+.escala-admin[open] > summary::after {
+  transform: rotate(180deg);
+}
+
+.escala-admin-badges {
+  color: #8090') . undefined;
 }
 
 .escala-substituto {
@@ -1456,4 +1648,12 @@ body.tela-home {
   .auditoria-seta {
     transition: none;
   }
+}
+
+.escala-admin-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  color: #8090a0;
 }

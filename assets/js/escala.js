@@ -23,9 +23,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     const modalEscalaOperacional = document.getElementById('modalEscalaOperacional');
     const formReplicarEscala = document.getElementById('formReplicarEscala');
     const modalReplicarEscala = document.getElementById('modalReplicarEscala');
+    const modalCarregarGrade = document.getElementById('modalCarregarGrade');
+    const gradeEscalaOperacional = document.getElementById('gradeEscalaOperacional');
+    const gradeData = document.getElementById('gradeData');
+    const gradeLinha = document.getElementById('gradeLinha');
+    const gradeCarro = document.getElementById('gradeCarro');
+    const gradeTipoDiaAviso = document.getElementById('gradeTipoDiaAviso');
+    const gradePreview = document.getElementById('gradePreview');
+    const btnConfirmarGrade = document.getElementById('btnConfirmarGrade');
     const listaEscalas = document.getElementById('listaEscalas');
     const btnGerarPdfEscala = document.getElementById('btnGerarPdfEscala');
     let escalasCarregadas = [];
+    let linhasCarregadas = [];
+    let carrosCarregados = [];
     let filtrosCarregados = null;
     let motoristasCarregados = [];
     let escalasOperacionaisCarregadas = [];
@@ -235,6 +245,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
+        linhasCarregadas = data || [];
+
         if (selectLinha) {
             selectLinha.innerHTML = '<option value="" selected>Selecione a linha...</option>' + data.map(linha =>
                 `<option value="${linha.id}">${escaparHtml(linha.nome)}</option>`
@@ -261,6 +273,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             console.error('Erro ao buscar carros:', error);
             return;
         }
+
+        carrosCarregados = data || [];
 
         if (selectCarro) {
             selectCarro.innerHTML = '<option value="" selected>Selecione o carro...</option>' + data.map(carro => {
@@ -343,6 +357,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             select.innerHTML = '<option value="">Sem escala vinculada (registro antigo)</option>' + escalasOperacionaisCarregadas.map(escala =>
                 `<option value="${escala.id}">${escaparHtml(escala.codigo)}</option>`
             ).join('');
+        }
+        if (gradeEscalaOperacional) {
+            gradeEscalaOperacional.innerHTML = '<option value="">Selecione a escala...</option>' + escalasOperacionaisCarregadas.map(escala =>
+                `<option value="${escala.id}">${escaparHtml(escala.codigo)} · ${escaparHtml(escala.local_base || 'sem local-base')}</option>`
+            ).join('');
+        }
+        if (gradeLinha) {
+            gradeLinha.innerHTML = '<option value="">Selecione a linha...</option>' + linhasCarregadas.map(linha =>
+                `<option value="${linha.id}">${escaparHtml(linha.nome)}</option>`
+            ).join('');
+        }
+        if (gradeCarro) {
+            gradeCarro.innerHTML = '<option value="">Selecione o carro...</option>' + carrosCarregados.map(carro => {
+                const label = carro.modelo ? `${carro.numero_ordem} - ${carro.modelo}` : carro.numero_ordem;
+                return `<option value="${carro.id}">${escaparHtml(label)}</option>`;
+            }).join('');
         }
     }
 
@@ -676,36 +706,40 @@ document.addEventListener('DOMContentLoaded', async () => {
             return datas;
         }
 
-        function renderizarViagem(item, nomeGrupo) {
-            const linhaNome = item.linhas?.nome || 'Linha removida';
-            const carroNome = item.carros?.numero_ordem || 'Carro removido';
-            const modeloCarro = item.carros?.modelo;
-            const substituto = item.motorista_substituto?.nome;
-            const escalaEmBranco = Boolean(item.escala_em_branco);
-            const botoesAcao = podeAlterar ? `
-                <div class="escala-acoes">
-                    <button class="btn btn-sm btn-outline-primary" type="button" data-acao-escala="editar" data-id="${escaparHtml(item.id)}" aria-label="Editar viagem de ${escaparHtml(nomeGrupo)}">Editar</button>
-                    <button class="btn btn-sm btn-outline-danger" type="button" data-acao-escala="excluir" data-id="${escaparHtml(item.id)}" aria-label="Excluir viagem de ${escaparHtml(nomeGrupo)}">Excluir</button>
-                </div>
-            ` : '';
-
-            return `<article class="escala-turno">
-                <div class="escala-turno-dados">
-                    <div class="escala-turno-data"><span>DATA</span><strong>${escaparHtml(formatarData(item.data_escala))}</strong></div>
-                    <div class="escala-turno-horario" aria-label="Das ${escaparHtml(formatarHora(item.hora_inicio))} às ${escaparHtml(formatarHora(item.hora_fim))}${terminaNoDiaSeguinte(item.hora_inicio, item.hora_fim) ? ' do dia seguinte' : ''}">
-                        <strong>${escaparHtml(formatarHora(item.hora_inicio))}</strong><span aria-hidden="true">-</span>
-                        <strong>${escaparHtml(formatarHora(item.hora_fim))}${terminaNoDiaSeguinte(item.hora_inicio, item.hora_fim) ? ' (+1 dia)' : ''}</strong>
-                    </div>
-                    <div class="escala-turno-linha"><span>LINHA</span><strong>${escaparHtml(linhaNome)}</strong></div>
-                    <div class="escala-turno-carro"><span>CARRO</span><strong>${escaparHtml(carroNome)}${modeloCarro ? ` · ${escaparHtml(modeloCarro)}` : ''}</strong></div>
-                    <div class="escala-turno-trajeto"><span>TRAJETO</span><strong>${escaparHtml(item.local_inicio || 'Não informado')} <span aria-hidden="true">→</span> ${escaparHtml(item.local_final || 'Não informado')}</strong></div>
-                </div>
-                ${(substituto || escalaEmBranco || botoesAcao) ? `<div class="escala-turno-rodape">
-                    ${substituto ? `<div class="escala-substituto"><span>Substituto do dia</span><strong>${escaparHtml(substituto)}</strong></div>` : ''}
-                    ${escalaEmBranco ? '<div class="escala-vaga-alerta" role="status">Escala em branco</div>' : ''}
-                    ${botoesAcao}
-                </div>` : ''}
-            </article>`;
+        function renderizarTabelaViagens(viagens, nomeGrupo) {
+            if (!viagens.length) {
+                return '<div class="escala-vazia">Nenhuma viagem vinculada a esta escala no período selecionado.</div>';
+            }
+            const linhas = viagens.map(item => {
+                const linhaNome = item.linhas?.nome || 'Linha removida';
+                const carroNome = item.carros?.numero_ordem || 'Carro removido';
+                const modeloCarro = item.carros?.modelo;
+                const substituto = item.motorista_substituto?.nome;
+                const titularNome = item.funcionarios?.nome;
+                const escalaEmBranco = Boolean(item.escala_em_branco);
+                const motoristaDoDia = escalaEmBranco ? null : (substituto || titularNome);
+                const etiqueta = escalaEmBranco
+                    ? '<span class="badge text-bg-danger ms-1">Escala em branco</span>'
+                    : (substituto ? `<span class="badge text-bg-warning ms-1">Substituto de ${escaparHtml(titularNome || 'titular')}</span>` : '');
+                const maisUmDia = terminaNoDiaSeguinte(item.hora_inicio, item.hora_fim);
+                const acoes = podeAlterar ? `<div class="escala-acoes">
+                        <button class="btn btn-sm btn-outline-primary" type="button" data-acao-escala="editar" data-id="${escaparHtml(item.id)}" aria-label="Editar viagem de ${escaparHtml(nomeGrupo)}">Editar</button>
+                        <button class="btn btn-sm btn-outline-danger" type="button" data-acao-escala="excluir" data-id="${escaparHtml(item.id)}" aria-label="Excluir viagem de ${escaparHtml(nomeGrupo)}">Excluir</button>
+                    </div>` : '';
+                return `<tr>
+                    <td class="text-nowrap">${escaparHtml(formatarData(item.data_escala))}</td>
+                    <td class="text-nowrap escala-tabela-hora">${escaparHtml(formatarHora(item.hora_inicio))}<span aria-hidden="true">–</span>${escaparHtml(formatarHora(item.hora_fim))}${maisUmDia ? ' <small>(+1)</small>' : ''}</td>
+                    <td>${escaparHtml(linhaNome)}</td>
+                    <td>${item.sentido ? `<span class="escala-sentido">${escaparHtml(item.sentido)}</span>` : '<span class="text-muted">—</span>'}</td>
+                    <td>${escaparHtml(motoristaDoDia || 'Não definido')}${etiqueta}</td>
+                    <td class="text-nowrap">${escaparHtml(carroNome)}${modeloCarro ? ` · ${escaparHtml(modeloCarro)}` : ''}</td>
+                    <td>${escaparHtml(item.local_inicio || '—')} <span aria-hidden="true">→</span> ${escaparHtml(item.local_final || '—')}</td>
+                    <td class="text-end">${acoes}</td>
+                </tr>`;
+            }).join('');
+            return `<div class="table-responsive escala-tabela-wrap"><table class="table escala-tabela align-middle mb-0">
+                <thead><tr><th>Data</th><th>Horário</th><th>Linha</th><th>Sentido</th><th>Motorista</th><th>Carro</th><th>Trajeto</th><th class="text-end">Ações</th></tr></thead>
+                <tbody>${linhas}</tbody></table></div>`;
         }
 
         function renderizarPainelFolgas() {
@@ -803,11 +837,19 @@ document.addEventListener('DOMContentLoaded', async () => {
                         ${podeAlterar ? `<button class="btn btn-sm btn-outline-primary" type="button" data-acao-escala="editar-operacional" data-id="${escaparHtml(escala.id)}">Editar escala</button>` : ''}
                     </div>
                 </header>
-                <div class="p-3 border-bottom"><div class="small text-muted mb-1">Folgas previstas nos próximos 56 dias${regra ? ` · ${escaparHtml(regra.nome)} (${escaparHtml(regra.padrao_ciclo)})` : ' · sem regra automática'}</div>
-                    <div>${listaFolgas}</div><div class="small text-muted mt-2 mb-1">Exceções</div><div>${listaExcecoes}</div>${campoFolga}
-                    <div class="small text-muted mt-3 mb-1">Substituições por data</div><div>${listaSubstituicoes}</div>${campoSubstituicao}
-                </div>
-                <div class="escala-turnos">${viagens.length ? viagens.map(item => renderizarViagem(item, escala.codigo)).join('') : '<div class="escala-vazia">Nenhuma viagem vinculada a esta escala no período selecionado.</div>'}</div>
+                <details class="escala-admin">
+                    <summary>
+                        <span class="escala-admin-resumo">Gerenciar folgas e substituições</span>
+                        <span class="escala-admin-badges">${diasFolga.length} folga(s) · ${excecoesEscala.length} exceção(ões) · ${substituicoesEscala.length} substituição(ões)</span>
+                    </summary>
+                    <div class="escala-admin-corpo">
+                        <div class="small text-muted mb-1">Folgas previstas nos próximos 56 dias${regra ? ` · ${escaparHtml(regra.nome)} (${escaparHtml(regra.padrao_ciclo)})` : ' · sem regra automática'}</div>
+                        <div>${listaFolgas}</div>
+                        <div class="small text-muted mt-2 mb-1">Exceções</div><div>${listaExcecoes}</div>${campoFolga}
+                        <div class="small text-muted mt-3 mb-1">Substituições por data</div><div>${listaSubstituicoes}</div>${campoSubstituicao}
+                    </div>
+                </details>
+                ${renderizarTabelaViagens(viagens, escala.codigo)}
             </section>`;
         });
 
@@ -821,7 +863,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const listaLegados = [...gruposLegados.values()].map(grupo => `
             <section class="escala-grupo-motorista">
                 <header class="escala-grupo-cabecalho"><div class="escala-motorista-identidade"><span class="escala-avatar" aria-hidden="true">${escaparHtml(iniciaisDoNome(grupo.nome))}</span><div><h3>Sem código · ${escaparHtml(grupo.nome)}</h3><span>Matrícula ${escaparHtml(grupo.matricula)} · viagem legada ainda não vinculada</span></div></div><span class="escala-contagem">${grupo.viagens.length} ${grupo.viagens.length === 1 ? 'viagem' : 'viagens'}</span></header>
-                <div class="escala-turnos">${grupo.viagens.map(item => renderizarViagem(item, grupo.nome)).join('')}</div>
+                <div class="escala-turnos">${grupo.viagens.map(item => renderizarTabelaViagens([item], grupo.nome)).join('')}</div>
             </section>`).join('');
 
         const gruposHtml = [...gruposDeEscala, listaLegados].filter(Boolean).join('')
@@ -1065,12 +1107,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                         user_id: usuarioLogado.id
                     }));
                 const ignoradas = escalasOrigem.length - paraInserir.length;
+                let inseridas = 0;
+                const conflitos = [];
 
                 if (paraInserir.length > 0) {
-                    const { error: erroInsercao } = await window.supabaseClient
-                        .from('escalas_trabalho')
-                        .insert(paraInserir);
-                    if (erroInsercao) throw erroInsercao;
+                    for (const escala of paraInserir) {
+                        const { error: erroLinha } = await window.supabaseClient
+                            .from('escalas_trabalho')
+                            .insert(escala);
+                        if (erroLinha) {
+                            conflitos.push({
+                                linha: escala.linha_id,
+                                hora: escala.hora_inicio,
+                                motivo: erroLinha.message
+                            });
+                        } else {
+                            inseridas += 1;
+                        }
+                    }
                 }
 
                 const modalInstance = bootstrap.Modal.getInstance(modalReplicarEscala);
@@ -1079,7 +1133,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (filtroData) filtroData.value = dataDestino;
                 if (filtroLinha) filtroLinha.value = '';
                 await carregarEscalas();
-                alert(`${paraInserir.length} escala(s) replicada(s). ${ignoradas} duplicata(s) ignorada(s).`);
+                let mensagem = `${inseridas} escala(s) replicada(s). ${ignoradas} duplicata(s) ignorada(s).`;
+                if (conflitos.length) {
+                    const detalhes = conflitos.map(item => `linha ${item.linha} às ${String(item.hora).substring(0, 5)}`).join('; ');
+                    mensagem += `\n${conflitos.length} não replicada(s) por folga/choque de motorista: ${detalhes}.`;
+                }
+                alert(mensagem);
                 formReplicarEscala.reset();
             } catch (error) {
                 alert('Erro ao replicar escalas: ' + error.message);
@@ -1107,6 +1166,130 @@ document.addEventListener('DOMContentLoaded', async () => {
     const botaoNovaEscala = document.querySelector('[data-bs-target="#modalEscala"]');
     if (botaoNovaEscala) {
         botaoNovaEscala.addEventListener('click', resetarFormulario);
+    }
+
+    const TIPOS_DIA_GRADE = { 1: 'Dias úteis', 2: 'Sábado', 3: 'Domingo' };
+    function tipoDiaPorData(dataIso) {
+        const dia = new Date(`${dataIso}T00:00:00`).getDay();
+        return dia === 0 ? 3 : (dia === 6 ? 2 : 1);
+    }
+
+    let trechosGrade = [];
+
+    async function carregarTrechosGrade() {
+        if (!gradePreview) return;
+        const linhaId = gradeLinha?.value;
+        const dataIso = gradeData?.value;
+        const carroId = gradeCarro?.value;
+        if (!linhaId || !dataIso) {
+            trechosGrade = [];
+            gradePreview.innerHTML = '<p class="text-muted small mb-0">Selecione a linha e a data para carregar os trechos da grade.</p>';
+            if (btnConfirmarGrade) btnConfirmarGrade.disabled = true;
+            return;
+        }
+        const tipoDia = tipoDiaPorData(dataIso);
+        if (gradeTipoDiaAviso) {
+            gradeTipoDiaAviso.textContent = `Tipo de dia detectado: ${TIPOS_DIA_GRADE[tipoDia]}.`;
+        }
+        gradePreview.innerHTML = '<p class="text-muted small mb-0">Carregando trechos da grade...</p>';
+        const carroSelecionado = carrosCarregados.find(c => c.id === carroId);
+        const tabelaFiltro = carroSelecionado ? Number(carroSelecionado.numero_ordem) : null;
+        let consulta = window.supabaseClient
+            .from('horarios_operacao')
+            .select('id, tabela, ida_volta, horario_saida, horario_chegada, local_saida, local_chegada, distancia_km')
+            .eq('linha_id', Number(linhaId))
+            .eq('tipo_dia_id', tipoDia)
+            .order('tabela')
+            .order('horario_saida');
+        if (tabelaFiltro !== null) consulta = consulta.eq('tabela', tabelaFiltro);
+        const { data, error } = await consulta;
+        if (error) {
+            gradePreview.innerHTML = `<p class="text-danger small mb-0">Não foi possível carregar a grade: ${escaparHtml(error.message)}</p>`;
+            if (btnConfirmarGrade) btnConfirmarGrade.disabled = true;
+            return;
+        }
+        trechosGrade = data || [];
+        if (!trechosGrade.length) {
+            gradePreview.innerHTML = '<p class="text-muted small mb-0">Nenhum trecho encontrado para essa combinação.</p>';
+            if (btnConfirmarGrade) btnConfirmarGrade.disabled = true;
+            return;
+        }
+        gradePreview.innerHTML = `<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Tabela</th><th>Sentido</th><th>Saída</th><th>Chegada</th><th>Local saída</th><th>Local chegada</th></tr></thead><tbody>${trechosGrade.map(t => `<tr><td>${escaparHtml(String(t.tabela ?? '-'))}</td><td>${escaparHtml(t.ida_volta || '-')}</td><td>${escaparHtml(formatarHora(t.horario_saida))}</td><td>${escaparHtml(formatarHora(t.horario_chegada))}</td><td>${escaparHtml(t.local_saida || '-')}</td><td>${escaparHtml(t.local_chegada || '-')}</td></tr>`).join('')}</tbody></table></div>`;
+        if (btnConfirmarGrade) btnConfirmarGrade.disabled = false;
+    }
+
+    if (gradeLinha) gradeLinha.addEventListener('change', carregarTrechosGrade);
+    if (gradeData) gradeData.addEventListener('change', carregarTrechosGrade);
+    if (gradeCarro) gradeCarro.addEventListener('change', carregarTrechosGrade);
+
+    const botaoCarregarGrade = document.querySelector('[data-bs-target="#modalCarregarGrade"]');
+    if (botaoCarregarGrade) {
+        botaoCarregarGrade.addEventListener('click', () => {
+            if (gradeData && !gradeData.value && filtroData?.value) gradeData.value = filtroData.value;
+            trechosGrade = [];
+            if (gradePreview) gradePreview.innerHTML = '<p class="text-muted small mb-0">Selecione linha e data para carregar os trechos da grade.</p>';
+            if (btnConfirmarGrade) btnConfirmarGrade.disabled = true;
+        });
+    }
+
+    if (btnConfirmarGrade) {
+        btnConfirmarGrade.addEventListener('click', async () => {
+            const escalaId = gradeEscalaOperacional?.value;
+            const dataIso = gradeData?.value;
+            if (!escalaId || !dataIso || !trechosGrade.length) {
+                alert('Selecione a escala, a data e confirme os trechos da grade.');
+                return;
+            }
+            const escala = escalasOperacionaisCarregadas.find(item => item.id === escalaId);
+            if (!escala) {
+                alert('Escala operacional inválida.');
+                return;
+            }
+            if (dataIso < escala.inicio_vigencia || (escala.fim_vigencia && dataIso > escala.fim_vigencia)) {
+                alert('A data deve estar dentro da vigência da escala.');
+                return;
+            }
+            const carroId = gradeCarro?.value || null;
+            const linhaId = Number(gradeLinha?.value);
+            const carroPorTabela = new Map(carrosCarregados.map(c => [Number(c.numero_ordem), c.id]));
+            btnConfirmarGrade.disabled = true;
+            btnConfirmarGrade.textContent = 'Importando...';
+            let inseridas = 0;
+            const conflitos = [];
+            for (const trecho of trechosGrade) {
+                const carroDoTrecho = carroId || carroPorTabela.get(Number(trecho.tabela)) || null;
+                const payload = {
+                    data_escala: dataIso,
+                    linha_id: linhaId,
+                    carro_id: carroDoTrecho,
+                    motorista_id: escala.motorista_titular_id,
+                    escala_operacional_id: escala.id,
+                    hora_inicio: formatarHora(trecho.horario_saida),
+                    hora_fim: formatarHora(trecho.horario_chegada),
+                    local_inicio: trecho.local_saida || null,
+                    local_final: trecho.local_chegada || null,
+                    sentido: trecho.ida_volta || null,
+                    user_id: usuarioLogado.id
+                };
+                const { error } = await window.supabaseClient.from('escalas_trabalho').insert(payload);
+                if (error) {
+                    conflitos.push(`${formatarHora(trecho.horario_saida)} (${error.message})`);
+                } else {
+                    inseridas += 1;
+                }
+            }
+            btnConfirmarGrade.disabled = false;
+            btnConfirmarGrade.textContent = 'Importar viagens';
+            const modalInstance = bootstrap.Modal.getInstance(modalCarregarGrade);
+            if (modalInstance) modalInstance.hide();
+            if (filtroData) filtroData.value = dataIso;
+            await carregarEscalas();
+            let mensagem = `${inseridas} viagem(ns) importada(s) da grade.`;
+            if (conflitos.length) {
+                mensagem += `\n${conflitos.length} não importada(s) por folga/choque de motorista: ${conflitos.join('; ')}.`;
+            }
+            alert(mensagem);
+        });
     }
 
     iniciarEscala();
