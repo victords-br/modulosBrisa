@@ -47,11 +47,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         financeiro: 'dashboard.html',
         indicadores: 'indicadores.html',
         linhas: 'linhas.html',
-        os: 'https://brisafrota.netlify.app/login.html',
+        os: 'https://gestaofrota.brisatransportes.com/',
+        combustivel: 'https://gestaofrota.brisatransportes.com/combustivel.html',
         escala: 'escala.html',
+        jornada: 'jornada.html',
         usuarios: 'ti.html'
     };
-    const modulosIndisponiveis = new Set(['checklist', 'combustivel', 'portaria']);
+    const modulosIndisponiveis = new Set(['checklist', 'portaria']);
 
     document.querySelectorAll('.system-card[data-module]').forEach(card => {
         card.addEventListener('click', () => {

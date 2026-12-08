@@ -5,6 +5,7 @@ window.modulePermissions = {
     portaria: ['Administração', 'TI'],
     os: ['Administração', 'TI'],
     escala: ['Administração', 'Operacional', 'TI'],
+    jornada: ['Administração', 'Operacional', 'TI'],
     usuarios: ['TI'],
     auditoria: ['TI'],
     indicadores: ['Administração', 'Financeiro', 'TI'],

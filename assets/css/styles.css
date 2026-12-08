@@ -46,6 +46,12 @@ body.tela-login {
   color: rgba(255,255,255,0.7);
 }
 
+.login-logo {
+  height: 64px;
+  width: auto;
+  border-radius: 10px;
+}
+
 .btn-custom {
   background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%);
   border: none;
@@ -109,6 +115,39 @@ body.tela-dashboard.sidebar-recolhida {
   white-space: nowrap;
 }
 
+.sidebar-marca {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: #fff;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.sidebar-marca:hover,
+.sidebar-marca:focus {
+  color: #fff;
+}
+
+.sidebar-marca .sidebar-titulo {
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-logo {
+  height: 30px;
+  width: auto;
+  display: block;
+  border-radius: 5px;
+  flex: 0 0 auto;
+}
+
+.sidebar-topo .sidebar-toggle {
+  flex: 0 0 auto;
+}
+
 .sidebar-toggle {
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.25);
@@ -147,7 +186,16 @@ body.tela-dashboard.sidebar-recolhida {
   }
 
   body.sidebar-recolhida .sidebar-topo {
+    flex-direction: column;
+    align-items: center;
     justify-content: center;
+    gap: 0.5rem;
+    padding: 0;
+  }
+
+  body.sidebar-recolhida .sidebar-marca {
+    justify-content: center;
+    flex: 0 0 auto;
   }
 
   body.sidebar-recolhida .sidebar-toggle svg {
@@ -862,15 +910,20 @@ body.tela-home {
 }
 
 .logo-wrapper {
-  width: 90px;
-  height: 90px;
-  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  border-radius: 50%;
+  width: 96px;
+  height: 96px;
+  background: #ffffff;
+  border-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2.5rem;
-  color: #0f2027;
+  overflow: hidden;
+}
+
+.portal-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .system-card {
