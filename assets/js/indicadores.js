@@ -175,8 +175,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const resumo = dados.resumo || {};
         const porLinha = Array.isArray(dados.por_linha) ? dados.por_linha : [];
         const porHora = Array.isArray(dados.por_hora) ? dados.por_hora : [];
-        const porLinhaHora = Array.isArray(dados.por_linha_hora) ? dados.por_linha_hora : [];
-        const composicao = dados.composicao || {};
         const periodo = dados.periodo || {};
 
         const temRegistros = dados.fonte === 'financeiro_v1'
@@ -205,7 +203,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!temRegistros) {
             elAviso.textContent = ['Nenhum registro incluído no período selecionado.', ...avisos].join(' ');
             elAviso.hidden = false;
-            ['kpis', 'insights', 'mapaCalor'].forEach(id => {
+            ['kpis', 'insights'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.innerHTML = '';
             });
@@ -215,12 +213,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         renderizarKpis(resumo);
         renderizarInsights(resumo, porLinha, porHora);
-        desenharRanking(porLinha);
-        desenharComposicao(composicao, resumo);
-        desenharGratuidade(porLinha);
-        desenharDemanda(porLinha);
-        desenharHorarios(porHora);
-        desenharMapaCalor(porLinhaHora);
     }
 
     // ------------------------------------------------------------------ KPIs

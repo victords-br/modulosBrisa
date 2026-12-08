@@ -1091,6 +1091,115 @@ body.tela-home {
   white-space: nowrap;
 }
 
+.comparativo-cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0 0.15rem;
+}
+
+.comparativo-selo {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2c5364, #4facfe);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.comparativo-grafico {
+  position: relative;
+  height: 330px;
+}
+
+.rank-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.rank-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.rank-pos {
+  flex: 0 0 2rem;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #8a9a95;
+  text-align: right;
+}
+
+.rank-item-alerta .rank-pos {
+  color: #c8543b;
+}
+
+.rank-corpo {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rank-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.rank-nome {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #273b37;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-valor {
+  flex: 0 0 auto;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #2c5364;
+  font-variant-numeric: tabular-nums;
+}
+
+.rank-valor small {
+  font-weight: 500;
+  color: #8a9a95;
+  font-size: 0.7rem;
+}
+
+.rank-barra {
+  margin-top: 0.28rem;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(44, 83, 100, 0.08);
+  overflow: hidden;
+}
+
+.rank-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2c5364, #4facfe);
+}
+
+.rank-item-alerta .rank-barra > span {
+  background: linear-gradient(90deg, #c8543b, #e08970);
+}
+
+.rank-rodape {
+  margin-top: 0.24rem;
+  font-size: 0.7rem;
+  color: #8a9a95;
+}
+
 .heatmap-tabela th,
 .heatmap-tabela td {
   text-align: center;

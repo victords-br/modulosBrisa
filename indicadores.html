@@ -77,7 +77,7 @@
                         </div>
                         <div class="ms-auto small text-muted" id="statusIndicadores"></div>
                     </div>
-                    <div class="small text-muted mt-2">O filtro de linha se aplica aos KPIs e gráficos. A auditoria da grade continua considerando todas as linhas do período.</div>
+                    <div class="small text-muted mt-2">O filtro de linha se aplica aos KPIs e à leitura executiva. A auditoria da grade continua considerando todas as linhas do período.</div>
                 </div>
 
                 <details class="metodologia-panel mb-4">
@@ -128,53 +128,6 @@
                         <div class="row g-3" id="insights"></div>
                     </div>
 
-                    <div class="row g-4">
-                        <div class="col-12 col-xl-8">
-                            <div class="card p-4 card-modern h-100">
-                                <h6 class="fw-bold mb-1 text-dark">1. Aproveitamento por linha (passageiros por KM)</h6>
-                                <p class="text-muted small mb-3">Quanto maior, melhor o aproveitamento da linha. A melhor colocada está destacada.</p>
-                                <canvas id="graficoRanking" height="150"></canvas>
-                            </div>
-                        </div>
-                        <div class="col-12 col-xl-4">
-                            <div class="card p-4 card-modern h-100">
-                                <h6 class="fw-bold mb-1 text-dark">Composição de passageiros</h6>
-                                <p class="text-muted small mb-3">Distribuição entre as categorias somadas.</p>
-                                <canvas id="graficoComposicao" height="235"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-xl-6">
-                            <div class="card p-4 card-modern h-100">
-                                <h6 class="fw-bold mb-1 text-dark">2. Percentual de gratuidade por linha</h6>
-                                <p class="text-muted small mb-3">Participação da gratuidade sobre o total de passageiros de cada linha.</p>
-                                <canvas id="graficoGratuidade" height="170"></canvas>
-                            </div>
-                        </div>
-                        <div class="col-12 col-xl-6">
-                            <div class="card p-4 card-modern h-100">
-                                <h6 class="fw-bold mb-1 text-dark">3. Linhas para investigar possível baixa demanda</h6>
-                                <p class="text-muted small mb-3">Menor média de passageiros por viagem sinaliza linha para investigar possível baixa demanda.</p>
-                                <canvas id="graficoDemanda" height="170"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="col-12">
-                            <div class="card p-4 card-modern">
-                                <h6 class="fw-bold mb-1 text-dark">4. Aproveitamento por horário (passageiros por KM)</h6>
-                                <p class="text-muted small mb-3">Horários com menor relação passageiros/KM no período selecionado.</p>
-                                <canvas id="graficoHorarios" height="90"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="col-12">
-                            <div class="card p-4 card-modern">
-                                <h6 class="fw-bold mb-1 text-dark">Mapa de calor &middot; passageiros por linha x horário</h6>
-                                <p class="text-muted small mb-3">Quanto mais escuro, maior o volume de passageiros no horário.</p>
-                                <div class="table-responsive" id="mapaCalor"></div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>

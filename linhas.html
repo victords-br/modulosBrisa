@@ -117,6 +117,43 @@
                             </table></div>
                         </div>
                     </div>
+                    <div class="col-12 mt-2">
+                        <div class="comparativo-cabecalho">
+                            <span class="comparativo-selo">Comparativo</span>
+                            <div>
+                                <h6 class="fw-bold text-dark mb-0">Comparativo entre linhas</h6>
+                                <p class="text-muted small mb-0">Considera todas as linhas do período e não é afetado pelo filtro de linha.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-xl-7">
+                        <div class="card p-4 card-modern h-100">
+                            <h6 class="fw-bold mb-1 text-dark">Aproveitamento por linha</h6>
+                            <p class="text-muted small mb-3">Passageiros por KM — quanto maior, melhor. A melhor colocada está destacada.</p>
+                            <div class="comparativo-grafico"><canvas id="graficoRanking"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-xl-5">
+                        <div class="card p-4 card-modern h-100">
+                            <h6 class="fw-bold mb-1 text-dark">Percentual de gratuidade por linha</h6>
+                            <p class="text-muted small mb-3">Participação da gratuidade sobre o total de passageiros de cada linha.</p>
+                            <div class="comparativo-grafico"><canvas id="graficoGratuidade"></canvas></div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="card p-4 card-modern">
+                            <h6 class="fw-bold mb-1 text-dark">Linhas para investigar possível baixa demanda</h6>
+                            <p class="text-muted small mb-3">Menor média de passageiros por viagem sinaliza linha para investigar possível baixa demanda.</p>
+                            <div id="listaDemanda" class="rank-lista"></div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="card p-4 card-modern">
+                            <h6 class="fw-bold mb-1 text-dark">Mapa de calor &middot; passageiros por linha x horário</h6>
+                            <p class="text-muted small mb-3">Quanto mais escuro, maior o volume de passageiros no horário.</p>
+                            <div class="table-responsive" id="mapaCalor"></div>
+                        </div>
+                    </div>
                     <div class="col-12">
                         <div class="card p-4 card-modern">
                             <h6 class="fw-bold mb-1 text-dark">Observações da linha</h6>
