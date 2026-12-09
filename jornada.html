@@ -164,9 +164,13 @@
                             <label class="form-label small mb-1" for="campoObservacao">Observação</label>
                             <textarea class="form-control form-control-sm" id="campoObservacao" rows="2"></textarea>
                         </div>
-                        <div class="col-md-8 d-flex align-items-end">
+                        <div class="col-md-8 d-flex flex-column justify-content-end">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="campoFeriado">
+                                <label class="form-check-label small" for="campoFeriado">Domingo ou feriado (hora extra 100%)</label>
+                            </div>
                             <div class="small text-muted">
-                                Totais calculados ao salvar: <strong id="previaTht">—</strong> · Extras: <strong id="previaThe">—</strong> · Noturno: <strong id="previaNoturno">—</strong> · Intervalo: <strong id="previaIntervalo">—</strong>
+                                Totais calculados ao salvar: <strong id="previaTht">—</strong> · Extras: <strong id="previaThe">—</strong> · Fator extra: <strong id="previaFator">×1,6</strong> · Noturno: <strong id="previaNoturno">—</strong> · Intervalo: <strong id="previaIntervalo">—</strong>
                             </div>
                         </div>
                     </div>
