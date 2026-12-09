@@ -415,6 +415,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     const fmtHora = (v) => (v ? String(v).substring(0, 5) : '—');
     const num = (v) => Number(v || 0);
 
+    const SITUACOES_VIAGEM = {
+        realizada: ['success', 'Realizada'],
+        improdutiva: ['warning', 'Realizada sem passageiros'],
+        nao_realizada: ['secondary', 'Não realizada'],
+        km_nao_informado: ['warning', 'KM histórico a conferir']
+    };
+
+    function situacaoViagemHtmlLinha(item) {
+        const situacao = SITUACOES_VIAGEM[item.situacao_viagem];
+        if (!situacao) return '';
+        let icone = '';
+        if (item.situacao_viagem === 'nao_realizada' && item.justificativa_nao_realizada) {
+            const texto = escaparTexto(item.justificativa_nao_realizada);
+            icone = ` <button type="button" class="btn-justificativa" data-justificativa="${texto}" title="Ver justificativa da não realização" aria-label="Ver justificativa"><svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" fill="currentColor" viewBox="0 0 16 16"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14m0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16"/><path d="m8.93 6.588-2.29.287-.082.38.45.083c.294.07.352.176.288.469l-.738 3.468c-.194.897.105 1.319.808 1.319.545 0 1.178-.252 1.465-.598l.088-.416c-.2.176-.492.246-.686.246-.275 0-.375-.193-.304-.533zM9 4.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0"/></svg></button>`;
+        }
+        return `<br><span class="badge text-bg-${situacao[0]}">${situacao[1]}</span>${icone}`;
+    }
+
     function renderizarGradeDetalhada() {
         if (!elGradeDetalhada) return;
         const selecionada = elLinha.value ? String(elLinha.value) : null;
@@ -451,7 +469,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                             const rsKm = km > 0 ? receita / km : 0;
                             const totalPax = num(item.quantidade_motorista) + num(item.quantidade_comum) + num(item.quantidade_escolar) + num(item.quantidade_vt) + num(item.gratuidade_total);
                             return `<tr>
-                                <td class="text-nowrap">${escaparTexto(fmtHora(item.hora_inicio))} - ${escaparTexto(fmtHora(item.hora_fim))}</td>
+                                <td class="text-nowrap">${escaparTexto(fmtHora(item.hora_inicio))} - ${escaparTexto(fmtHora(item.hora_fim))}${situacaoViagemHtmlLinha(item)}</td>
                                 <td>${escaparTexto(item.tabela ?? '—')}</td>
                                 <td>${escaparTexto(item.ida_volta ?? '—')}</td>
                                 <td>${fmtInt.format(num(item.quantidade_motorista))}</td>
@@ -501,6 +519,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('btnAplicar').addEventListener('click', carregar);
     elLinha.addEventListener('change', renderizar);
     elLinha.addEventListener('change', renderizarGradeDetalhada);
+
+    document.addEventListener('click', (event) => {
+        const botao = event.target.closest('.btn-justificativa');
+        if (!botao) return;
+        const texto = botao.getAttribute('data-justificativa') || 'Sem justificativa registrada.';
+        document.getElementById('modalJustificativaTexto').textContent = texto;
+        const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalJustificativa'));
+        modal.show();
+    });
 
     document.getElementById('btnSalvarObservacao').addEventListener('click', async () => {
         const linhaId = Number(elLinha.value);

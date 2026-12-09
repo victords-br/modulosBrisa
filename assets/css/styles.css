@@ -1352,6 +1352,20 @@ body.tela-home {
   margin-bottom: 0;
 }
 
+.btn-justificativa {
+  border: none;
+  background: transparent;
+  color: #2f6fb0;
+  padding: 0 2px;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.btn-justificativa:hover {
+  color: #1c4f80;
+}
+
 .grade-detalhada-tabela thead th {
   white-space: nowrap;
   background: #f7faf9;
