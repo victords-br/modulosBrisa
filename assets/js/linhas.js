@@ -284,6 +284,28 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
 
+        const receitaKm = [...porLinha].filter(l => Number(l.receita_por_km) > 0)
+            .sort((a, b) => Number(b.receita_por_km) - Number(a.receita_por_km)).slice(0, 10);
+        criarGrafico('graficoReceitaKm', {
+            type: 'bar',
+            data: {
+                labels: receitaKm.map(l => l.linha),
+                datasets: [{ label: 'Receita por KM', data: receitaKm.map(l => Number(l.receita_por_km)), backgroundColor: receitaKm.map((_, i) => (i === 0 ? CORES.verde : 'rgba(60,129,117,0.72)')), borderRadius: 6, maxBarThickness: 26 }]
+            },
+            options: {
+                indexAxis: 'y',
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: (ctx) => ` ${fmtMoeda.format(ctx.parsed.x)}/km`, afterLabel: (ctx) => `Receita ${fmtMoeda.format(receitaKm[ctx.dataIndex].receita)} · ${fmtDec.format(receitaKm[ctx.dataIndex].km)} km` } }
+                },
+                scales: {
+                    x: { beginAtZero: true, grid: { color: 'rgba(44,83,100,0.08)' }, title: { display: true, text: 'R$ por km' } },
+                    y: { grid: { display: false }, ticks: { autoSkip: false, font: { size: 10 } } }
+                }
+            }
+        });
+
         const gratuidade = [...porLinha].filter(l => Number(l.passageiros) > 0)
             .sort((a, b) => Number(b.pct_gratuidade) - Number(a.pct_gratuidade)).slice(0, 10);
         criarGrafico('graficoGratuidade', {
