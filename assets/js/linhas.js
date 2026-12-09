@@ -23,6 +23,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const elAviso = document.getElementById('avisoLinhas');
     const elObs = document.getElementById('observacaoLinha');
     const elStatusObs = document.getElementById('statusObservacao');
+    const elGradeDetalhada = document.getElementById('gradeDetalhada');
+    const elStatusGradeDetalhada = document.getElementById('statusGradeDetalhada');
 
     const graficos = {};
     const fmtInt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
@@ -49,6 +51,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let dadosAtuais = null;
     let dadosHorariosReceita = {};
     let dadosComparativo = null;
+    let registrosGrade = [];
 
     async function carregar() {
         const inicio = elDataInicio.value;
@@ -79,6 +82,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             p_data_inicio: inicio, p_data_fim: fim, p_linha_id: null
         });
         dadosComparativo = comparativoData || null;
+        try {
+            registrosGrade = await carregarRegistrosGrade();
+        } catch (erroGrade) {
+            console.error('Não foi possível carregar a grade detalhada:', erroGrade);
+            registrosGrade = [];
+        }
         if (erroHorariosReceita) {
             console.error('Não foi possível carregar receita por horário:', erroHorariosReceita);
             elAviso.textContent = 'Os demais dados foram carregados, mas a receita por horário depende da implantação de supabase/linhas_relatorio_horarios.sql.';
@@ -127,9 +136,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             ? (lista.length ? consolidarLinhas(lista) : null)
             : lista.find(x => String(x.linha_id) === elLinha.value);
         elSelo.textContent = `Período: ${dataInputParaBR(elDataInicio.value)} a ${dataInputParaBR(elDataFim.value)}${todas ? ' · Todas as linhas' : ''}`;
+        renderizarGradeDetalhada();
         if (!l) {
             document.getElementById('kpisLinha').innerHTML = '<p class="text-muted">Nenhum dado para esta linha no período.</p>';
-            document.getElementById('tabelaHorarios').innerHTML = '';
             document.getElementById('insightReceitaTitulo').textContent = 'Sem dados';
             document.getElementById('insightReceitaValor').textContent = '—';
             document.getElementById('insightReceitaDetalhe').textContent = 'Selecione uma linha com receita';
@@ -240,15 +249,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
         });
 
-        document.getElementById('tabelaHorarios').innerHTML = porHora.map(h => {
-            const km = Number(h.km);
-            const ipk = km > 0 ? Number(h.passageiros) / km : 0;
-            const temReceita = h.receita !== undefined && h.receita !== null;
-            const receita = temReceita ? Number(h.receita) : null;
-            const receitaPorKm = receita !== null && km > 0 ? receita / km : null;
-            return `<tr><td>${String(h.hora).padStart(2, '0')}h</td><td class="text-end">${fmtInt.format(h.passageiros)}</td><td class="text-end">${fmtDec.format(km)}</td><td class="text-end">${fmtDec.format(ipk)}</td><td class="text-end">${receita !== null ? fmtMoeda.format(receita) : '—'}</td><td class="text-end">${receitaPorKm !== null ? fmtMoeda.format(receitaPorKm) : '—'}</td></tr>`;
-        }).join('');
-
         const obs = todas ? null : dadosAtuais?.observacoes?.[l.linha_id];
         elObs.value = obs?.texto || '';
         elObs.disabled = todas;
@@ -354,7 +354,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const alvo = document.getElementById('mapaCalor');
-        const registros = porLinhaHora.filter(r => r.hora !== null && r.hora !== undefined);
+        const linhaSelecionada = elLinha.value ? String(elLinha.value) : null;
+        const registros = porLinhaHora
+            .filter(r => r.hora !== null && r.hora !== undefined)
+            .filter(r => !linhaSelecionada || String(r.linha_id) === linhaSelecionada);
         if (!registros.length) {
             alvo.innerHTML = '<p class="text-muted small mb-0">Sem dados suficientes para o mapa de calor.</p>';
             return;
@@ -385,8 +388,119 @@ document.addEventListener('DOMContentLoaded', async () => {
         alvo.innerHTML = `<table class="table table-sm heatmap-tabela mb-0"><thead>${cabecalho}</thead><tbody>${corpo}</tbody></table>`;
     }
 
+    async function carregarRegistrosGrade() {
+        const parametros = {
+            p_linha_id: elLinha.value ? Number(elLinha.value) : null,
+            p_data_inicio: elDataInicio.value,
+            p_data_fim: elDataFim.value
+        };
+        const tamanhoPagina = 500;
+        const registros = [];
+        const ids = new Set();
+        while (true) {
+            const { data, error } = await window.supabaseClient
+                .rpc('listar_lancamentos_dashboard', parametros)
+                .range(registros.length, registros.length + tamanhoPagina - 1);
+            if (error) throw error;
+            if (!Array.isArray(data)) throw new Error('Resposta inválida na consulta de lançamentos.');
+            for (const item of data) {
+                if (ids.has(item.id)) continue;
+                ids.add(item.id);
+                registros.push(item);
+            }
+            if (data.length < tamanhoPagina) return registros;
+        }
+    }
+
+    const fmtHora = (v) => (v ? String(v).substring(0, 5) : '—');
+    const num = (v) => Number(v || 0);
+
+    function renderizarGradeDetalhada() {
+        if (!elGradeDetalhada) return;
+        const selecionada = elLinha.value ? String(elLinha.value) : null;
+        const base = selecionada ? registrosGrade.filter(r => String(r.linha_id) === selecionada) : registrosGrade;
+        const qtdLinhas = [...new Set(base.map(r => r.linha_id))].length;
+        if (elStatusGradeDetalhada) {
+            elStatusGradeDetalhada.textContent = `${fmtInt.format(base.length)} viagem(ns) · ${fmtInt.format(qtdLinhas)} linha(s)`;
+        }
+        if (!base.length) {
+            elGradeDetalhada.innerHTML = '<p class="text-muted small mb-0">Nenhuma viagem lançada no período.</p>';
+            return;
+        }
+        const porLinha = new Map();
+        for (const r of base) {
+            const chave = String(r.linha_id);
+            if (!porLinha.has(chave)) {
+                porLinha.set(chave, { nome: (r.linhas && r.linhas.nome) || `Linha ${r.linha_id}`, datas: new Map() });
+            }
+            const grupo = porLinha.get(chave);
+            if (!grupo.datas.has(r.data_op)) grupo.datas.set(r.data_op, []);
+            grupo.datas.get(r.data_op).push(r);
+        }
+        const blocos = [...porLinha.values()]
+            .sort((a, b) => a.nome.localeCompare(b.nome))
+            .map(grupo => {
+                const datasOrdenadas = [...grupo.datas.entries()].sort((a, b) => String(b[0]).localeCompare(String(a[0])));
+                const datasHtml = datasOrdenadas.map(([data, itens]) => {
+                    const linhasHtml = itens
+                        .slice()
+                        .sort((a, b) => String(a.hora_inicio).localeCompare(String(b.hora_inicio)))
+                        .map(item => {
+                            const km = num(item.km_rodado);
+                            const receita = num(item.valor_total);
+                            const rsKm = km > 0 ? receita / km : 0;
+                            const totalPax = num(item.quantidade_motorista) + num(item.quantidade_comum) + num(item.quantidade_escolar) + num(item.quantidade_vt) + num(item.gratuidade_total);
+                            return `<tr>
+                                <td class="text-nowrap">${escaparTexto(fmtHora(item.hora_inicio))} - ${escaparTexto(fmtHora(item.hora_fim))}</td>
+                                <td>${escaparTexto(item.tabela ?? '—')}</td>
+                                <td>${escaparTexto(item.ida_volta ?? '—')}</td>
+                                <td>${fmtInt.format(num(item.quantidade_motorista))}</td>
+                                <td>${fmtMoeda.format(num(item.valor_garagem))}</td>
+                                <td>${fmtMoeda.format(num(item.valor_excesso))}</td>
+                                <td>${fmtInt.format(num(item.quantidade_comum))}</td>
+                                <td>${fmtMoeda.format(num(item.comum))}</td>
+                                <td>${fmtInt.format(num(item.quantidade_escolar))}</td>
+                                <td>${fmtMoeda.format(num(item.escolar))}</td>
+                                <td>${fmtInt.format(num(item.quantidade_vt))}</td>
+                                <td>${fmtMoeda.format(num(item.vt))}</td>
+                                <td><span class="badge text-bg-secondary">${fmtInt.format(num(item.gratuidade_total))}</span></td>
+                                <td><span class="badge text-bg-secondary">${fmtInt.format(totalPax)}</span></td>
+                                <td class="text-nowrap">${fmtDec.format(km)} km</td>
+                                <td class="text-nowrap fw-bold text-success">${fmtMoeda.format(receita)}</td>
+                                <td class="text-nowrap">${fmtMoeda.format(rsKm)}</td>
+                            </tr>`;
+                        }).join('');
+                    const totalPaxDia = itens.reduce((s, i) => s + num(i.quantidade_motorista) + num(i.quantidade_comum) + num(i.quantidade_escolar) + num(i.quantidade_vt) + num(i.gratuidade_total), 0);
+                    const receitaDia = itens.reduce((s, i) => s + num(i.valor_total), 0);
+                    return `<details class="grade-detalhada-data">
+                        <summary>
+                            <span class="grade-detalhada-data-titulo">${dataInputParaBR(data)}</span>
+                            <span class="grade-detalhada-data-meta">${fmtInt.format(itens.length)} viagem(ns) · ${fmtInt.format(totalPaxDia)} pax · ${fmtMoeda.format(receitaDia)}</span>
+                        </summary>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered align-middle mb-0 grade-detalhada-tabela">
+                                <thead><tr><th>Horário</th><th>Carro</th><th>Sentido</th><th>Motorista (qtd.)</th><th>Pagantes (R$)</th><th>Excesso</th><th>Comum qtd.</th><th>Comum R$</th><th>Escolar qtd.</th><th>Escolar R$</th><th>VT qtd.</th><th>VT R$</th><th>Gratuidade</th><th>Total Passageiro</th><th>KM</th><th>Total R$</th><th>R$ / km</th></tr></thead>
+                                <tbody>${linhasHtml}</tbody>
+                            </table>
+                        </div>
+                    </details>`;
+                }).join('');
+                return `<details class="grade-detalhada-linha">
+                    <summary>
+                        <span class="grade-detalhada-linha-titulo">${escaparTexto(grupo.nome)}</span>
+                        <span class="grade-detalhada-linha-meta">${fmtInt.format(grupo.datas.size)} dia(s)</span>
+                    </summary>
+                    <div class="grade-detalhada-datas">${datasHtml}</div>
+                </details>`;
+            }).join('');
+        elGradeDetalhada.innerHTML = blocos;
+        const primeiraLinha = elGradeDetalhada.querySelector('.grade-detalhada-linha');
+        if (primeiraLinha) primeiraLinha.open = true;
+    }
+
     document.getElementById('btnAplicar').addEventListener('click', carregar);
     elLinha.addEventListener('change', renderizar);
+    elLinha.addEventListener('change', renderizarGradeDetalhada);
 
     document.getElementById('btnSalvarObservacao').addEventListener('click', async () => {
         const linhaId = Number(elLinha.value);

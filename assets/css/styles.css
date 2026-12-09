@@ -1283,6 +1283,83 @@ body.tela-home {
   white-space: nowrap;
 }
 
+.grade-detalhada-linha,
+.grade-detalhada-data {
+  border: 1px solid #e2e8e6;
+  border-radius: 0.6rem;
+  margin-bottom: 0.6rem;
+  overflow: hidden;
+  background: #fff;
+}
+
+.grade-detalhada-linha > summary,
+.grade-detalhada-data > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.grade-detalhada-linha > summary::-webkit-details-marker,
+.grade-detalhada-data > summary::-webkit-details-marker {
+  display: none;
+}
+
+.grade-detalhada-linha > summary {
+  background: #f2f7f6;
+  color: #235a55;
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+
+.grade-detalhada-linha > summary::before,
+.grade-detalhada-data > summary::before {
+  content: '▸';
+  color: #8a9a95;
+  transition: transform 160ms ease;
+}
+
+.grade-detalhada-linha[open] > summary::before,
+.grade-detalhada-data[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.grade-detalhada-linha-meta,
+.grade-detalhada-data-meta {
+  color: #80908b;
+  font-size: 0.72rem;
+  font-weight: 600;
+  margin-left: auto;
+  padding-left: 0.5rem;
+}
+
+.grade-detalhada-datas {
+  padding: 0.6rem;
+  background: #fbfdfc;
+}
+
+.grade-detalhada-data > summary {
+  background: #fff;
+  color: #355a54;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+.grade-detalhada-tabela {
+  font-size: 0.75rem;
+  margin-bottom: 0;
+}
+
+.grade-detalhada-tabela thead th {
+  white-space: nowrap;
+  background: #f7faf9;
+  color: #6d7c78;
+  font-size: 0.66rem;
+  text-transform: uppercase;
+}
+
 .comparativo-cabecalho {
   display: flex;
   align-items: center;
