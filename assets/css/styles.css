@@ -1203,6 +1203,46 @@ body.tela-home {
   font-size: 0.72rem;
 }
 
+.kpi-subsidio {
+  border-left-color: #3c8175;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f8f6 100%);
+}
+
+.btn-editar-subsidio {
+  border: none;
+  background: transparent;
+  color: #3c8175;
+  padding: 0 2px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.btn-editar-subsidio:hover {
+  color: #2b5f56;
+}
+
+.btn-subsidio-toggle {
+  border: 1px dashed #9ab5ae;
+  background: transparent;
+  color: #3c8175;
+  border-radius: 0.4rem;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-subsidio-toggle:hover {
+  background: #eaf4f1;
+}
+
+.btn-subsidio-toggle.ativo {
+  border-style: solid;
+  border-color: #3c8175;
+  background: #3c8175;
+  color: #fff;
+}
+
 .grafico-rosca-wrap {
   position: relative;
   width: min(100%, 360px);

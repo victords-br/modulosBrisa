@@ -52,6 +52,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     let carregando = false;
     let auditoriaCarregando = false;
     let chaveAuditoriaCarregada = '';
+    let subsidioValor = 0;
+    let subsidioSomado = false;
+    let ultimoResumo = null;
 
     // ------------------------------------------------------------------ formatadores
     const fmtInt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
@@ -97,6 +100,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (linhaUrl && [...elLinha.options].some(opcao => opcao.value === linhaUrl)) {
             elLinha.value = linhaUrl;
         }
+    }
+
+    async function carregarSubsidio() {
+        const { data, error } = await window.supabaseClient.rpc('obter_subsidio');
+        if (error) {
+            console.warn('Não foi possível carregar o subsídio (execute supabase/indicadores_subsidio.sql).', error);
+            return;
+        }
+        subsidioValor = Number(data?.valor || 0);
+        subsidioSomado = data?.somar_no_total === true;
     }
 
     // ------------------------------------------------------------------ inicialização do período
@@ -216,10 +229,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // ------------------------------------------------------------------ KPIs
-    function kpiCard(rotulo, valor, detalhe, destaque) {
+    function kpiCard(rotulo, valor, detalhe, destaque, idExtra) {
         return `
             <div class="col-6 col-md-4 col-xl-3">
-                <div class="card h-100 p-3 card-modern kpi-card${destaque ? ' kpi-destaque' : ''}">
+                <div class="card h-100 p-3 card-modern kpi-card${destaque ? ' kpi-destaque' : ''}"${idExtra ? ` id="${idExtra}"` : ''}>
                     <span class="kpi-rotulo">${rotulo}</span>
                     <span class="kpi-valor">${valor}</span>
                     <span class="kpi-detalhe">${detalhe || ''}</span>
@@ -227,23 +240,52 @@ document.addEventListener('DOMContentLoaded', async () => {
             </div>`;
     }
 
+    function cardSubsidio() {
+        const ativo = subsidioSomado;
+        return `
+            <div class="col-6 col-md-4 col-xl-3">
+                <div class="card h-100 p-3 card-modern kpi-card kpi-subsidio">
+                    <span class="kpi-rotulo d-flex justify-content-between align-items-center">
+                        Subsídio da prefeitura
+                        <button type="button" class="btn-editar-subsidio" id="btnEditarSubsidio" title="Editar subsídio" aria-label="Editar subsídio">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="currentColor" viewBox="0 0 16 16"><path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325"/></svg>
+                        </button>
+                    </span>
+                    <span class="kpi-valor">${fmtMoeda.format(subsidioValor)}</span>
+                    <span class="kpi-detalhe">
+                        <button type="button" class="btn-subsidio-toggle ${ativo ? 'ativo' : ''}" id="btnSomarSubsidio">
+                            ${ativo ? 'Somado ao Total financeiro ✓' : 'Somar ao Total financeiro'}
+                        </button>
+                    </span>
+                </div>
+            </div>`;
+    }
+
     function renderizarKpis(r) {
+        const subsidio = subsidioSomado ? subsidioValor : 0;
+        const receitaTotal = Number(r.receita || 0) + subsidio;
+        const rsKmTotal = Number(r.km || 0) > 0 ? receitaTotal / Number(r.km) : 0;
+        const detalheFinanceiro = subsidio > 0
+            ? `${fmtMoeda.format(r.receita)} + ${fmtMoeda.format(subsidio)} subsídio`
+            : `${fmtMoeda.format(r.ticket_medio)} por passageiro`;
         const alvo = document.getElementById('kpis');
         alvo.innerHTML = [
             kpiCard(r.improdutivas !== undefined ? 'Viagens realizadas' : 'Viagens lançadas', fmtInt.format(r.viagens), `${fmtInt.format(r.linhas)} linhas`),
             kpiCard('Passageiros', fmtInt.format(r.passageiros), `${fmtDec.format(r.media_passageiros_viagem)} por viagem${r.improdutivas !== undefined ? ' com KM informado' : ''}`),
             kpiCard('Gratuidade', `${fmtDec.format(r.pct_gratuidade)}%`, `${fmtInt.format(r.gratuidade)} passageiros`),
             kpiCard('KM rodado', fmtDec.format(r.km), `${fmtDec.format(r.km_medio_viagem)} km por viagem`),
-            kpiCard('Total financeiro', fmtMoeda.format(r.receita), `${fmtMoeda.format(r.ticket_medio)} por passageiro`),
+            kpiCard('Total financeiro', fmtMoeda.format(receitaTotal), detalheFinanceiro, subsidio > 0),
             kpiCard('Aproveitamento geral', fmtDec.format(r.passageiros_por_km), 'passageiros por KM', true),
-            kpiCard('R$/KM', fmtMoeda.format(r.receita_por_km), 'R$ por KM'),
+            kpiCard('R$/KM', fmtMoeda.format(rsKmTotal), subsidio > 0 ? 'inclui subsídio' : 'R$ por KM'),
             kpiCard('Total por passageiro', fmtMoeda.format(r.ticket_medio), 'inclui gratuidades e valores de garagem/excesso'),
+            cardSubsidio(),
             ...(r.improdutivas !== undefined ? [
                 kpiCard('Viagens improdutivas', fmtInt.format(r.improdutivas), `${fmtDec.format(r.km_improdutivo)} km realizados sem passageiros`),
                 kpiCard('Não realizadas', fmtInt.format(r.nao_realizadas), 'KM zero, com justificativa registrada'),
                 kpiCard('KM histórico a conferir', fmtInt.format(r.km_pendente), 'não classificados automaticamente como não realizadas')
             ] : [])
         ].join('');
+        ultimoResumo = r;
     }
 
     // ------------------------------------------------------------------ textos (respostas às perguntas)
@@ -765,6 +807,61 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         carregar(inicio, fim, elLinha.value || null);
     });
+
+    if (!auditoriaSomente) {
+        document.addEventListener('click', (event) => {
+            if (event.target.closest('#btnEditarSubsidio')) {
+                document.getElementById('campoSubsidio').value = subsidioValor || '';
+                document.getElementById('campoSomarSubsidio').checked = subsidioSomado;
+                document.getElementById('statusSubsidio').textContent = '';
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('modalSubsidio')).show();
+                return;
+            }
+            if (event.target.closest('#btnSomarSubsidio')) {
+                subsidioSomado = !subsidioSomado;
+                salvarSubsidio(subsidioValor, subsidioSomado, true);
+                return;
+            }
+            if (event.target.closest('#btnSalvarSubsidio')) {
+                const valor = Number(document.getElementById('campoSubsidio').value || 0);
+                const somar = document.getElementById('campoSomarSubsidio').checked;
+                if (!(valor >= 0)) {
+                    document.getElementById('statusSubsidio').textContent = 'Informe um valor válido, igual ou maior que zero.';
+                    return;
+                }
+                salvarSubsidio(valor, somar, false);
+            }
+        });
+        try {
+            await carregarSubsidio();
+        } catch (error) {
+            console.error('Falha ao carregar o subsídio:', error);
+        }
+    }
+
+    async function salvarSubsidio(valor, somar, silencioso) {
+        const statusEl = document.getElementById('statusSubsidio');
+        const botaoSalvar = document.getElementById('btnSalvarSubsidio');
+        if (statusEl) statusEl.textContent = 'Salvando...';
+        if (botaoSalvar) botaoSalvar.disabled = true;
+        const { error } = await window.supabaseClient.rpc('salvar_subsidio', {
+            p_valor: valor,
+            p_somar: somar
+        });
+        if (botaoSalvar) botaoSalvar.disabled = false;
+        if (error) {
+            if (statusEl) statusEl.textContent = 'Não foi possível salvar (confira supabase/indicadores_subsidio.sql).';
+            return;
+        }
+        subsidioValor = valor;
+        subsidioSomado = somar;
+        if (ultimoResumo) renderizarKpis(ultimoResumo);
+        if (statusEl) statusEl.textContent = 'Subsídio salvo.';
+        if (!silencioso) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalSubsidio'));
+            if (modal) modal.hide();
+        }
+    }
 
     if (!auditoriaSomente) {
         try {

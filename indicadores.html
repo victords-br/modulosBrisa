@@ -136,6 +136,30 @@
     <script src="assets/js/accessControl.js"></script>
     <script src="assets/js/indicadores.js"></script>
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
+    <div class="modal fade" id="modalSubsidio" tabindex="-1" aria-labelledby="modalSubsidioTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="modalSubsidioTitulo">Subsídio da prefeitura</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label small fw-bold" for="campoSubsidio">Valor do subsídio no período (R$)</label>
+                    <input type="number" min="0" step="0.01" class="form-control" id="campoSubsidio" placeholder="0,00">
+                    <div class="form-text">Informe o valor total que a prefeitura repassa no período selecionado.</div>
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" id="campoSomarSubsidio">
+                        <label class="form-check-label" for="campoSomarSubsidio">Somar ao Total financeiro e ao R$/KM</label>
+                    </div>
+                    <span class="small text-muted d-block mt-2" id="statusSubsidio"></span>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary-custom" id="btnSalvarSubsidio">Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 
 </html>
