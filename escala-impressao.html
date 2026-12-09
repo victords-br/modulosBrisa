@@ -93,6 +93,7 @@
         .escala-grupo-cabecalho { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-left: 4px solid #285f55; background: #f0f5f3; }
         .escala-grupo-cabecalho h2 { margin: 0; color: #172f2a; font-size: 15px; }
         .escala-grupo-cabecalho .titular { color: #5a6863; font-size: 11px; }
+        .escala-grupo-cabecalho .substituto-chip { display: inline-block; margin-top: 2px; padding: 1px 7px; border: 1px solid #e6d3a8; border-radius: 3px; background: #fdf6e6; color: #8a6a12; font-size: 11px; font-weight: 700; }
         .escala-grupo-cabecalho .contagem { color: #285f55; font-size: 11px; font-weight: 700; white-space: nowrap; }
         .escala-grupo table { margin-top: 6px; }
         .escala-grupo td:first-child { white-space: nowrap; }
@@ -216,11 +217,14 @@
                     <td>${escapar(viagem.trajeto)}</td>
                 </tr>`).join('');
                 const rotulo = grupo.legado ? 'Viagem legada' : 'Titular';
+                const identidade = grupo.substituto
+                    ? `<div><span class="substituto-chip">Substituto: ${escapar(grupo.substituto)}</span></div>`
+                    : `<div class="titular">${rotulo}: ${escapar(grupo.titular)} · Matrícula ${escapar(grupo.matricula)}${grupo.localBase ? ` · Local-base: ${escapar(grupo.localBase)}` : ''}</div>`;
                 return `<section class="escala-grupo">
                     <div class="escala-grupo-cabecalho">
                         <div>
                             <h2>${escapar(grupo.codigo)}</h2>
-                            <div class="titular">${rotulo}: ${escapar(grupo.titular)} · Matrícula ${escapar(grupo.matricula)}${grupo.localBase ? ` · Local-base: ${escapar(grupo.localBase)}` : ''}</div>
+                            ${identidade}
                         </div>
                         <span class="contagem">${grupo.viagens.length} ${grupo.viagens.length === 1 ? 'viagem' : 'viagens'}</span>
                     </div>

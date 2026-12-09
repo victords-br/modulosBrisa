@@ -508,10 +508,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                         matricula: item.funcionarios?.matricula || '-',
                         localBase: operacional?.local_base || '',
                         legado: !operacional,
+                        substituto: '',
                         viagens: []
                     });
                 }
                 const grupo = gruposPorChave.get(chave);
+                if (!item.escala_em_branco && item.motorista_substituto) {
+                    grupo.substituto = item.motorista_substituto.nome;
+                }
                 const maisUmDia = terminaNoDiaSeguinte(item.hora_inicio, item.hora_fim);
                 grupo.viagens.push({
                     data: formatarData(item.data_escala),
