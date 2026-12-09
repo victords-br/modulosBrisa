@@ -348,7 +348,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function exportarCsv() {
-        const cabecalho = ['Data', 'Motorista/Cobrador', 'Linha', 'Frequencia', 'Carro inicial', 'Local inicial', 'Hora inicial', 'Carro final', 'Local final', 'Hora final', 'Inicio intervalo', 'Fim intervalo', 'Intervalo', 'THT', 'Extras', 'Noturno', 'Valor hora', 'Valor hora extra', 'Observacao'];
+        const cabecalho = ['Data', 'Motorista/Cobrador', 'Linha', 'Frequencia', 'Carro inicial', 'Local inicial', 'Hora inicial', 'Carro final', 'Local final', 'Hora final', 'Inicio intervalo', 'Fim intervalo', 'Intervalo', 'THT', 'Extras', 'Noturno', 'Valor hora', 'Valor hora extra', 'Total a pagar (horas extras)', 'Observacao'];
         const linhasCsv = jornadas.map(j => [
             j.data_jornada,
             j.funcionarios ? j.funcionarios.nome : '',
@@ -368,6 +368,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             minutosParaHora(j.minutos_noturnos),
             (j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? valorHora(j.funcionarios.cargos).toFixed(2).replace('.', ',') : '',
             (j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? (valorHora(j.funcionarios.cargos) * 1.6).toFixed(2).replace('.', ',') : '',
+            (j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? ((Number(j.minutos_extras) || 0) / 60 * valorHora(j.funcionarios.cargos) * 1.6).toFixed(2).replace('.', ',') : '',
             j.observacao || ''
         ]);
         const csv = [cabecalho, ...linhasCsv].map(l =>
