@@ -493,12 +493,42 @@ document.addEventListener('DOMContentLoaded', async () => {
         const motoristas = new Set(escalasCarregadas
             .filter(item => !item.escala_em_branco)
             .map(item => item.motorista_substituto?.id || item.motorista_id || item.funcionarios?.nome));
-        const escalasOrdenadas = [...escalasCarregadas].sort((a, b) => {
-            const motoristaA = a.funcionarios?.nome || 'Motorista removido';
-            const motoristaB = b.funcionarios?.nome || 'Motorista removido';
-            return motoristaA.localeCompare(motoristaB, 'pt-BR', { sensitivity: 'base' })
-                || (a.hora_inicio || '').localeCompare(b.hora_inicio || '');
-        });
+        const escalaOperacionalPorId = new Map(escalasOperacionaisCarregadas.map(escala => [escala.id, escala]));
+        const gruposPorChave = new Map();
+        [...escalasCarregadas]
+            .sort((a, b) => (a.hora_inicio || '').localeCompare(b.hora_inicio || ''))
+            .forEach(item => {
+                const opId = item.escala_operacional_id || null;
+                const chave = opId ? `op:${opId}` : `sem:${item.motorista_id || item.funcionarios?.nome || 'sem'}`;
+                if (!gruposPorChave.has(chave)) {
+                    const operacional = opId ? escalaOperacionalPorId.get(opId) : null;
+                    gruposPorChave.set(chave, {
+                        codigo: operacional?.codigo || 'Sem código',
+                        titular: item.funcionarios?.nome || 'Motorista removido',
+                        matricula: item.funcionarios?.matricula || '-',
+                        localBase: operacional?.local_base || '',
+                        legado: !operacional,
+                        viagens: []
+                    });
+                }
+                const grupo = gruposPorChave.get(chave);
+                const maisUmDia = terminaNoDiaSeguinte(item.hora_inicio, item.hora_fim);
+                grupo.viagens.push({
+                    data: formatarData(item.data_escala),
+                    horario: `${formatarHora(item.hora_inicio)} - ${formatarHora(item.hora_fim)}${maisUmDia ? ' (+1 dia)' : ''}`,
+                    sentido: item.sentido || '',
+                    linha: item.linhas?.nome || 'Linha removida',
+                    motorista: item.escala_em_branco
+                        ? 'Escala em branco'
+                        : item.motorista_substituto
+                        ? item.motorista_substituto.nome
+                        : item.funcionarios?.nome || 'Motorista removido',
+                    carro: `${item.carros?.numero_ordem || 'Carro removido'}${item.carros?.modelo ? ` · ${item.carros.modelo}` : ''}`,
+                    trajeto: `${item.local_inicio || 'Não informado'} - ${item.local_final || 'Não informado'}`
+                });
+            });
+        const gruposOrdenados = [...gruposPorChave.values()].sort((a, b) =>
+            (a.legado ? 'zzz' : a.codigo).localeCompare(b.legado ? 'zzz' : b.codigo, 'pt-BR', { numeric: true, sensitivity: 'base' }));
         const nomeLinha = linhaSelecionada
             ? filtroLinha.options[filtroLinha.selectedIndex]?.text || 'Linha selecionada'
             : 'Todas as linhas';
@@ -509,19 +539,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             motoristas: motoristas.size,
             folgas: folgasDiaCarregadas.length,
             geradoEm: new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }),
-            escalas: escalasOrdenadas.map(item => ({
-                horario: `${formatarHora(item.hora_inicio)} - ${formatarHora(item.hora_fim)}${terminaNoDiaSeguinte(item.hora_inicio, item.hora_fim) ? ' (+1 dia)' : ''}`,
-                motorista: item.escala_em_branco
-                    ? 'Escala em branco'
-                    : item.motorista_substituto
-                    ? `${item.funcionarios?.nome || 'Titular'} / ${item.motorista_substituto.nome} (substituto)`
-                    : item.funcionarios?.nome || 'Motorista removido',
-                matricula: item.escala_em_branco ? '-' : item.funcionarios?.matricula || '-',
-                codigoEscala: escalasOperacionaisCarregadas.find(escala => escala.id === item.escala_operacional_id)?.codigo || 'Sem código',
-                linha: item.linhas?.nome || 'Linha removida',
-                carro: `${item.carros?.numero_ordem || 'Carro removido'}${item.carros?.modelo ? ` · ${item.carros.modelo}` : ''}`,
-                trajeto: `${item.local_inicio || 'Não informado'} - ${item.local_final || 'Não informado'}`
-            })),
+            grupos: gruposOrdenados,
             folgas: [...folgasDiaCarregadas]
                 .sort((a, b) => (a.local_base || '').localeCompare(b.local_base || '', 'pt-BR')
                     || a.motorista_nome.localeCompare(b.motorista_nome, 'pt-BR'))

@@ -88,6 +88,22 @@
         th:nth-child(6) { width: 15%; }
         th:nth-child(7) { width: 23%; }
 
+        .escala-grupo { margin-top: 22px; break-inside: avoid; page-break-inside: avoid; }
+        .escala-grupo[hidden] { display: none; }
+        .escala-grupo-cabecalho { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-left: 4px solid #285f55; background: #f0f5f3; }
+        .escala-grupo-cabecalho h2 { margin: 0; color: #172f2a; font-size: 15px; }
+        .escala-grupo-cabecalho .titular { color: #5a6863; font-size: 11px; }
+        .escala-grupo-cabecalho .contagem { color: #285f55; font-size: 11px; font-weight: 700; white-space: nowrap; }
+        .escala-grupo table { margin-top: 6px; }
+        .escala-grupo td:first-child { white-space: nowrap; }
+        .escala-grupo th:nth-child(1) { width: 10%; }
+        .escala-grupo th:nth-child(2) { width: 13%; }
+        .escala-grupo th:nth-child(3) { width: 19%; }
+        .escala-grupo th:nth-child(4) { width: 7%; }
+        .escala-grupo th:nth-child(5) { width: 18%; }
+        .escala-grupo th:nth-child(6) { width: 14%; }
+        .escala-grupo th:nth-child(7) { width: 19%; }
+
         .secao-folgas { margin-top: 24px; }
         .secao-folgas[hidden] { display: none; }
         .secao-folgas h2 { margin: 0 0 10px; color: #172f2a; font-size: 18px; }
@@ -145,14 +161,6 @@
                 <div class="resumo-item"><span class="rotulo">Motoristas</span><span class="valor" id="totalMotoristas"></span></div>
                 <div class="resumo-item"><span class="rotulo">Folgas</span><span class="valor" id="totalFolgas"></span></div>
             </section>
-            <div class="tabela-wrap">
-                <table>
-                    <thead>
-                        <tr><th>Horário</th><th>Motorista titular / substituto</th><th>Matrícula</th><th>Escala</th><th>Linha</th><th>Carro / Ordem</th><th>Trajeto</th></tr>
-                    </thead>
-                    <tbody id="linhasEscala"></tbody>
-                </table>
-            </div>
             <section class="secao-folgas" id="secaoFolgas" hidden>
                 <h2>Motoristas de folga e cobertura</h2>
                 <div class="tabela-wrap">
@@ -162,6 +170,7 @@
                     </table>
                 </div>
             </section>
+            <div id="gruposEscala"></div>
             <footer class="rodape">
                 <span>Documento operacional · Brisa Transporte</span>
                 <span id="dataGeracao"></span>
@@ -184,26 +193,43 @@
             if (event.origin !== window.location.origin || event.source !== window.opener || event.data?.tipo !== 'ESCALA_PARA_IMPRESSAO' || dadosCarregados) return;
 
             const dados = event.data.dados;
-            const folgas = Array.isArray(dados.folgas) ? dados.folgas : [];
+            const grupos = Array.isArray(dados.grupos) ? dados.grupos : [];
+            const totalViagens = grupos.reduce((soma, grupo) => soma + (grupo.viagens?.length || 0), 0);
             document.getElementById('dataEscala').textContent = dados.data;
             document.getElementById('linhaEscala').textContent = dados.linha;
             document.getElementById('totalTurnos').textContent = dados.turnos;
             document.getElementById('totalMotoristas').textContent = dados.motoristas;
-            document.getElementById('totalFolgas').textContent = folgas.length;
+            document.getElementById('totalFolgas').textContent = (Array.isArray(dados.folgas) ? dados.folgas.length : 0);
             document.getElementById('dataGeracao').textContent = `Gerado em ${dados.geradoEm}`;
             document.title = `Escala de Trabalho - ${dados.data}`;
 
-            const corpoTabela = document.getElementById('linhasEscala');
-            dados.escalas.forEach(escala => {
-                const linha = document.createElement('tr');
-                [escala.horario, escala.motorista, escala.matricula, escala.codigoEscala, escala.linha, escala.carro, escala.trajeto].forEach((valor, indice) => {
-                    const celula = document.createElement('td');
-                    celula.textContent = valor;
-                    if (indice === 0) celula.className = 'horario';
-                    linha.append(celula);
-                });
-                corpoTabela.append(linha);
-            });
+            const folgas = Array.isArray(dados.folgas) ? dados.folgas : [];
+            const escapar = (valor) => String(valor ?? '').replace(/[&<>"']/g, caractere => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[caractere]);
+            document.getElementById('gruposEscala').innerHTML = grupos.map(grupo => {
+                const viagens = (grupo.viagens || []).map(viagem => `<tr>
+                    <td>${escapar(viagem.data)}</td>
+                    <td class="horario">${escapar(viagem.horario)}</td>
+                    <td>${escapar(viagem.linha)}</td>
+                    <td>${escapar(viagem.sentido || '—')}</td>
+                    <td>${escapar(viagem.motorista)}</td>
+                    <td>${escapar(viagem.carro)}</td>
+                    <td>${escapar(viagem.trajeto)}</td>
+                </tr>`).join('');
+                const rotulo = grupo.legado ? 'Viagem legada' : 'Titular';
+                return `<section class="escala-grupo">
+                    <div class="escala-grupo-cabecalho">
+                        <div>
+                            <h2>${escapar(grupo.codigo)}</h2>
+                            <div class="titular">${rotulo}: ${escapar(grupo.titular)} · Matrícula ${escapar(grupo.matricula)}${grupo.localBase ? ` · Local-base: ${escapar(grupo.localBase)}` : ''}</div>
+                        </div>
+                        <span class="contagem">${grupo.viagens.length} ${grupo.viagens.length === 1 ? 'viagem' : 'viagens'}</span>
+                    </div>
+                    <div class="tabela-wrap"><table>
+                        <thead><tr><th>Data</th><th>Horário</th><th>Linha</th><th>Sentido</th><th>Motorista do dia</th><th>Carro / Ordem</th><th>Trajeto</th></tr></thead>
+                        <tbody>${viagens}</tbody>
+                    </table></div>
+                </section>`;
+            }).join('');
 
             if (folgas.length) {
                 const secaoFolgas = document.getElementById('secaoFolgas');
