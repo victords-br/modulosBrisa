@@ -47,6 +47,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     let frequencias = [];
     let jornadas = [];
     let marcacoesTemp = [];
+    let cargos = [];
+    let setores = [];
+    const fmtMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
     const dataParaInput = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const hoje = new Date();
@@ -256,7 +259,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const funcionarioId = elFiltroFuncionario.value;
         let query = window.supabaseClient
             .from('jornadas')
-            .select('id, funcionario_id, linha_id, data_jornada, frequencia_codigo, carro_inicial_id, local_inicial, hora_inicial, carro_final_id, local_final, hora_final, intervalo_inicio, intervalo_fim, minutos_trabalhados, minutos_extras, minutos_noturnos, observacao, funcionarios(nome, matricula), linhas(nome)')
+            .select('id, funcionario_id, linha_id, data_jornada, frequencia_codigo, carro_inicial_id, local_inicial, hora_inicial, carro_final_id, local_final, hora_final, intervalo_inicio, intervalo_fim, minutos_trabalhados, minutos_extras, minutos_noturnos, observacao, funcionarios(nome, matricula, cargos(salario, divisor)), linhas(nome)')
             .gte('data_jornada', elDataInicio.value)
             .lte('data_jornada', elDataFim.value)
             .order('data_jornada', { ascending: false });
@@ -345,7 +348,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function exportarCsv() {
-        const cabecalho = ['Data', 'Motorista/Cobrador', 'Linha', 'Frequencia', 'Carro inicial', 'Local inicial', 'Hora inicial', 'Carro final', 'Local final', 'Hora final', 'Inicio intervalo', 'Fim intervalo', 'Intervalo', 'THT', 'Extras', 'Noturno', 'Observacao'];
+        const cabecalho = ['Data', 'Motorista/Cobrador', 'Linha', 'Frequencia', 'Carro inicial', 'Local inicial', 'Hora inicial', 'Carro final', 'Local final', 'Hora final', 'Inicio intervalo', 'Fim intervalo', 'Intervalo', 'THT', 'Extras', 'Noturno', 'Valor hora', 'Valor hora extra', 'Observacao'];
         const linhasCsv = jornadas.map(j => [
             j.data_jornada,
             j.funcionarios ? j.funcionarios.nome : '',
@@ -363,6 +366,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             minutosParaHora(j.minutos_trabalhados),
             minutosParaHora(j.minutos_extras),
             minutosParaHora(j.minutos_noturnos),
+            (j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? valorHora(j.funcionarios.cargos).toFixed(2).replace('.', ',') : '',
+            (j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? (valorHora(j.funcionarios.cargos) * 1.6).toFixed(2).replace('.', ',') : '',
             j.observacao || ''
         ]);
         const csv = [cabecalho, ...linhasCsv].map(l =>
@@ -506,6 +511,220 @@ document.addEventListener('DOMContentLoaded', async () => {
         else if (excluir) excluirJornada(excluir.dataset.excluir);
     });
 
+    // ---------- Abas de cadastro ----------
+    const abas = { funcionarios: 'abaFuncionarios', cargos: 'abaCargos', setores: 'abaSetores' };
+    function trocarAba(aba) {
+        document.querySelectorAll('#abasJornada [data-aba]').forEach(b => b.classList.toggle('active', b.dataset.aba === aba));
+        document.getElementById('abaPonto').classList.toggle('d-none', aba !== 'ponto');
+        Object.entries(abas).forEach(([k, id]) => document.getElementById(id).classList.toggle('d-none', k !== aba));
+    }
+    document.getElementById('abasJornada').addEventListener('click', e => {
+        const b = e.target.closest('[data-aba]');
+        if (b) trocarAba(b.dataset.aba);
+    });
+
+    const valorHora = (c) => (c && Number(c.divisor) > 0) ? Number(c.salario) / Number(c.divisor) : 0;
+    async function carregarCargos() {
+        const { data } = await window.supabaseClient.from('cargos').select('id, nome, salario, divisor').order('nome');
+        cargos = data || [];
+        const opt = '<option value="">—</option>' + cargos.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+        const elCargo = document.getElementById('funcCargo');
+        if (elCargo) elCargo.innerHTML = opt;
+        document.getElementById('listaCargos').innerHTML = cargos.map(c => `<tr>
+            <td>${c.nome}</td>
+            <td class="text-end">${fmtMoeda.format(Number(c.salario))}</td>
+            <td class="text-end">${c.divisor}</td>
+            <td class="text-end">${fmtMoeda.format(valorHora(c))}</td>
+            <td class="text-end">${fmtMoeda.format(valorHora(c) * 1.2)}</td>
+            <td class="text-end">${fmtMoeda.format(valorHora(c) * 1.6)}</td>
+            <td class="text-end">
+                <button class="btn btn-outline-primary btn-sm" type="button" data-editar-cargo="${c.id}">Editar</button>
+                <button class="btn btn-outline-danger btn-sm" type="button" data-excluir-cargo="${c.id}">Excluir</button>
+            </td></tr>`).join('');
+    }
+
+    async function carregarSetores() {
+        const { data } = await window.supabaseClient.from('setores').select('id, nome').order('nome');
+        setores = data || [];
+        const opt = '<option value="">—</option>' + setores.map(s => `<option value="${s.id}">${s.nome}</option>`).join('');
+        const elSetor = document.getElementById('funcSetor');
+        if (elSetor) elSetor.innerHTML = opt;
+        document.getElementById('listaSetores').innerHTML = setores.map(s => `<tr>
+            <td>${s.nome}</td>
+            <td class="text-end">
+                <button class="btn btn-outline-primary btn-sm" type="button" data-editar-setor="${s.id}">Editar</button>
+                <button class="btn btn-outline-danger btn-sm" type="button" data-excluir-setor="${s.id}">Excluir</button>
+            </td></tr>`).join('');
+    }
+
+    async function carregarFuncionarios() {
+        const { data, error } = await window.supabaseClient
+            .from('funcionarios')
+            .select('id, nome, matricula, cpf, rg, endereco, telefone, deficiente, cargo_id, setor_id, cargos(nome, salario, divisor), setores(nome)')
+            .order('nome');
+        if (error) { mostrarAviso(`Funcionários: ${error.message}`); return; }
+        const lista = data || [];
+        document.getElementById('listaFuncionarios').innerHTML = lista.map(f => `<tr>
+            <td>${f.matricula || '—'}</td>
+            <td>${f.nome}</td>
+            <td>${f.cargos ? f.cargos.nome : '—'}</td>
+            <td>${f.setores ? f.setores.nome : '—'}</td>
+            <td>${f.cpf || '—'}</td>
+            <td>${f.telefone || '—'}</td>
+            <td>${f.deficiente ? 'Sim' : '—'}</td>
+            <td class="text-end">${f.cargos ? fmtMoeda.format(valorHora(f.cargos)) : '—'}</td>
+            <td class="text-end">
+                <button class="btn btn-outline-primary btn-sm" type="button" data-editar-func="${f.id}">Editar</button>
+                <button class="btn btn-outline-danger btn-sm" type="button" data-excluir-func="${f.id}">Excluir</button>
+            </td></tr>`).join('');
+    }
+
+    function abrirFuncionario(f) {
+        document.getElementById('painelFuncionario').hidden = false;
+        document.getElementById('funcId').value = f ? f.id : '';
+        document.getElementById('funcMatricula').value = f ? (f.matricula || '') : '';
+        document.getElementById('funcNome').value = f ? (f.nome || '') : '';
+        document.getElementById('funcCargo').value = f ? (f.cargo_id || '') : '';
+        document.getElementById('funcSetor').value = f ? (f.setor_id || '') : '';
+        document.getElementById('funcCpf').value = f ? (f.cpf || '') : '';
+        document.getElementById('funcRg').value = f ? (f.rg || '') : '';
+        document.getElementById('funcTelefone').value = f ? (f.telefone || '') : '';
+        document.getElementById('funcEndereco').value = f ? (f.endereco || '') : '';
+        document.getElementById('funcDeficiente').checked = f ? !!f.deficiente : false;
+        document.getElementById('statusFuncionario').textContent = '';
+    }
+
+    async function salvarFuncionario() {
+        const status = document.getElementById('statusFuncionario');
+        const nome = document.getElementById('funcNome').value.trim();
+        const matricula = document.getElementById('funcMatricula').value.trim();
+        if (!nome || !matricula) { status.textContent = 'Informe matrícula e nome.'; return; }
+        const registro = {
+            matricula, nome,
+            cpf: document.getElementById('funcCpf').value.trim() || null,
+            rg: document.getElementById('funcRg').value.trim() || null,
+            telefone: document.getElementById('funcTelefone').value.trim() || null,
+            endereco: document.getElementById('funcEndereco').value.trim() || null,
+            deficiente: document.getElementById('funcDeficiente').checked,
+            cargo_id: document.getElementById('funcCargo').value || null,
+            setor_id: document.getElementById('funcSetor').value || null
+        };
+        status.textContent = 'Salvando...';
+        const id = document.getElementById('funcId').value;
+        const { error } = id
+            ? await window.supabaseClient.from('funcionarios').update(registro).eq('id', id)
+            : await window.supabaseClient.from('funcionarios').insert(registro);
+        if (error) { status.textContent = `Erro: ${error.message}`; return; }
+        document.getElementById('painelFuncionario').hidden = true;
+        await carregarBasicos();
+        await carregarFuncionarios();
+    }
+
+    async function carregarTudo() { await Promise.all([carregarFuncionarios(), carregarCargos(), carregarSetores()]); }
+
+    document.getElementById('btnNovoFuncionario').addEventListener('click', () => abrirFuncionario(null));
+    document.getElementById('btnCancelarFuncionario').addEventListener('click', () => { document.getElementById('painelFuncionario').hidden = true; });
+    document.getElementById('btnSalvarFuncionario').addEventListener('click', salvarFuncionario);
+    document.getElementById('listaFuncionarios').addEventListener('click', async e => {
+        const ed = e.target.closest('[data-editar-func]');
+        const ex = e.target.closest('[data-excluir-func]');
+        if (ed) {
+            const { data } = await window.supabaseClient.from('funcionarios').select('*').eq('id', ed.dataset.editarFunc).single();
+            if (data) abrirFuncionario(data);
+        } else if (ex && window.confirm('Excluir este funcionário?')) {
+            const { error } = await window.supabaseClient.from('funcionarios').delete().eq('id', ex.dataset.excluirFunc);
+            if (error) { mostrarAviso(`Não foi possível excluir: ${error.message}`); return; }
+            await carregarFuncionarios();
+        }
+    });
+
+    document.getElementById('btnNovoCargo').addEventListener('click', () => {
+        document.getElementById('painelCargo').hidden = false;
+        document.getElementById('cargoId').value = '';
+        document.getElementById('cargoNome').value = '';
+        document.getElementById('cargoSalario').value = '';
+        document.getElementById('cargoDivisor').value = 220;
+        document.getElementById('statusCargo').textContent = '';
+    });
+    document.getElementById('btnCancelarCargo').addEventListener('click', () => { document.getElementById('painelCargo').hidden = true; });
+    document.getElementById('btnSalvarCargo').addEventListener('click', async () => {
+        const status = document.getElementById('statusCargo');
+        const nome = document.getElementById('cargoNome').value.trim();
+        if (!nome) { status.textContent = 'Informe o nome do cargo.'; return; }
+        const registro = {
+            nome,
+            salario: Number(document.getElementById('cargoSalario').value) || 0,
+            divisor: Number(document.getElementById('cargoDivisor').value) || 220
+        };
+        status.textContent = 'Salvando...';
+        const id = document.getElementById('cargoId').value;
+        const { error } = id
+            ? await window.supabaseClient.from('cargos').update(registro).eq('id', id)
+            : await window.supabaseClient.from('cargos').insert(registro);
+        if (error) { status.textContent = `Erro: ${error.message}`; return; }
+        document.getElementById('painelCargo').hidden = true;
+        await carregarCargos();
+        await carregarFuncionarios();
+    });
+    document.getElementById('listaCargos').addEventListener('click', async e => {
+        const ed = e.target.closest('[data-editar-cargo]');
+        const ex = e.target.closest('[data-excluir-cargo]');
+        if (ed) {
+            const c = cargos.find(x => String(x.id) === ed.dataset.editarCargo);
+            if (c) {
+                document.getElementById('painelCargo').hidden = false;
+                document.getElementById('cargoId').value = c.id;
+                document.getElementById('cargoNome').value = c.nome;
+                document.getElementById('cargoSalario').value = c.salario;
+                document.getElementById('cargoDivisor').value = c.divisor;
+                document.getElementById('statusCargo').textContent = '';
+            }
+        } else if (ex && window.confirm('Excluir este cargo?')) {
+            const { error } = await window.supabaseClient.from('cargos').delete().eq('id', ex.dataset.excluirCargo);
+            if (error) { mostrarAviso(`Não foi possível excluir: ${error.message}`); return; }
+            await carregarCargos();
+        }
+    });
+
+    document.getElementById('btnNovoSetor').addEventListener('click', () => {
+        document.getElementById('painelSetor').hidden = false;
+        document.getElementById('setorId').value = '';
+        document.getElementById('setorNome').value = '';
+        document.getElementById('statusSetor').textContent = '';
+    });
+    document.getElementById('btnCancelarSetor').addEventListener('click', () => { document.getElementById('painelSetor').hidden = true; });
+    document.getElementById('btnSalvarSetor').addEventListener('click', async () => {
+        const status = document.getElementById('statusSetor');
+        const nome = document.getElementById('setorNome').value.trim();
+        if (!nome) { status.textContent = 'Informe o nome do setor.'; return; }
+        status.textContent = 'Salvando...';
+        const id = document.getElementById('setorId').value;
+        const { error } = id
+            ? await window.supabaseClient.from('setores').update({ nome }).eq('id', id)
+            : await window.supabaseClient.from('setores').insert({ nome });
+        if (error) { status.textContent = `Erro: ${error.message}`; return; }
+        document.getElementById('painelSetor').hidden = true;
+        await carregarSetores();
+    });
+    document.getElementById('listaSetores').addEventListener('click', async e => {
+        const ed = e.target.closest('[data-editar-setor]');
+        const ex = e.target.closest('[data-excluir-setor]');
+        if (ed) {
+            const s = setores.find(x => String(x.id) === ed.dataset.editarSetor);
+            if (s) {
+                document.getElementById('painelSetor').hidden = false;
+                document.getElementById('setorId').value = s.id;
+                document.getElementById('setorNome').value = s.nome;
+                document.getElementById('statusSetor').textContent = '';
+            }
+        } else if (ex && window.confirm('Excluir este setor?')) {
+            const { error } = await window.supabaseClient.from('setores').delete().eq('id', ex.dataset.excluirSetor);
+            if (error) { mostrarAviso(`Não foi possível excluir: ${error.message}`); return; }
+            await carregarSetores();
+        }
+    });
+
     await carregarBasicos();
     await carregarJornadas();
+    await carregarTudo();
 });
