@@ -89,7 +89,7 @@
                     <h6 class="fw-bold text-dark mb-3" id="tituloEdicao">Nova jornada</h6>
                     <input type="hidden" id="jornadaId">
                     <div class="row g-3 mb-3">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <label class="form-label small mb-1" for="campoFuncionario">Motorista/Cobrador</label>
                             <select class="form-select form-select-sm" id="campoFuncionario"></select>
                         </div>
@@ -101,9 +101,16 @@
                             <label class="form-label small mb-1" for="campoLinha">Linha</label>
                             <select class="form-select form-select-sm" id="campoLinha"></select>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <label class="form-label small mb-1" for="campoFrequencia">Frequência</label>
                             <select class="form-select form-select-sm" id="campoFrequencia"></select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small mb-1" for="campoRegime">Regime</label>
+                            <select class="form-select form-select-sm" id="campoRegime">
+                                <option value="">Padrão (7h20)</option>
+                                <option value="720">12x36 (12h)</option>
+                            </select>
                         </div>
                     </div>
 

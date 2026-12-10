@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const elHoraFinal = document.getElementById('campoHoraFinal');
     const elObservacao = document.getElementById('campoObservacao');
     const elCampoFeriado = document.getElementById('campoFeriado');
+    const elCampoRegime = document.getElementById('campoRegime');
     const elIntervaloInicio = document.getElementById('campoIntervaloInicio');
     const elIntervaloFim = document.getElementById('campoIntervaloFim');
     const elPrevIntervalo = document.getElementById('previaIntervalo');
@@ -175,6 +176,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         elIntervaloInicio.value = '';
         elIntervaloFim.value = '';
         elCampoFeriado.checked = ehDomingo(elCampoData.value);
+        elCampoRegime.value = '';
         marcacoesTemp = [];
         renderizarMarcacoes();
         elPainel.hidden = false;
@@ -202,6 +204,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         elIntervaloInicio.value = j.intervalo_inicio || '';
         elIntervaloFim.value = j.intervalo_fim || '';
         elCampoFeriado.checked = !!j.feriado;
+        elCampoRegime.value = j.limite_extra_min ? String(j.limite_extra_min) : '';
         marcacoesTemp = (marc || []).map(m => ({ carro_id: m.carro_id, sentido: m.sentido, local: m.local, hora: m.hora }));
         renderizarMarcacoes();
         elPainel.hidden = false;
@@ -227,7 +230,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             noturno = Math.max(0, noturno - minutosNoturnos(elIntervaloInicio.value, elIntervaloFim.value));
         }
         document.getElementById('previaTht').textContent = minutosParaHora(total);
-        document.getElementById('previaThe').textContent = total === null ? '—' : minutosParaHora(Math.max(0, total - 440));
+        const limiteExtra = Number(elCampoRegime.value) || 440;
+        document.getElementById('previaThe').textContent = total === null ? '—' : minutosParaHora(Math.max(0, total - limiteExtra));
         document.getElementById('previaNoturno').textContent = total === null ? '—' : minutosParaHora(noturno);
         elPrevIntervalo.textContent = minutosParaHora(intervalo);
         const feriadoDia = elCampoFeriado.checked || ehDomingo(elCampoData.value);
@@ -272,7 +276,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const funcionarioId = elFiltroFuncionario.value;
         let query = window.supabaseClient
             .from('jornadas')
-            .select('id, funcionario_id, linha_id, data_jornada, frequencia_codigo, carro_inicial_id, local_inicial, hora_inicial, carro_final_id, local_final, hora_final, intervalo_inicio, intervalo_fim, minutos_trabalhados, minutos_extras, minutos_noturnos, observacao, feriado, funcionarios(nome, matricula, cargos(salario, divisor)), linhas(nome)')
+            .select('id, funcionario_id, linha_id, data_jornada, frequencia_codigo, carro_inicial_id, local_inicial, hora_inicial, carro_final_id, local_final, hora_final, intervalo_inicio, intervalo_fim, minutos_trabalhados, minutos_extras, minutos_noturnos, observacao, feriado, limite_extra_min, funcionarios(nome, matricula, cargos(salario, divisor)), linhas(nome)')
             .gte('data_jornada', elDataInicio.value)
             .lte('data_jornada', elDataFim.value)
             .order('data_jornada', { ascending: false });
@@ -327,6 +331,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             intervalo_inicio: elIntervaloInicio.value || null,
             intervalo_fim: elIntervaloFim.value || null,
             feriado: elCampoFeriado.checked,
+            limite_extra_min: Number(elCampoRegime.value) || null,
             observacao: elObservacao.value.trim() || null
         };
 
@@ -520,6 +525,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         atualizarPrevia();
     });
     elCampoFeriado.addEventListener('change', atualizarPrevia);
+    elCampoRegime.addEventListener('change', atualizarPrevia);
     document.getElementById('btnNovaJornada').addEventListener('click', abrirNovaJornada);
     document.getElementById('btnCancelarJornada').addEventListener('click', () => { elPainel.hidden = true; });
     document.getElementById('btnSalvarJornada').addEventListener('click', salvarJornada);
