@@ -46,6 +46,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const destinosModulos = {
         financeiro: 'dashboard.html',
         indicadores: 'indicadores.html',
+        diretoria: 'https://gestaofrota.brisatransportes.com/diretoria.html',
         linhas: 'linhas.html',
         os: 'https://gestaofrota.brisatransportes.com/',
         combustivel: 'https://gestaofrota.brisatransportes.com/combustivel.html',
