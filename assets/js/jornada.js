@@ -413,6 +413,72 @@ document.addEventListener('DOMContentLoaded', async () => {
         URL.revokeObjectURL(url);
     }
 
+    function exportarResumo() {
+        if (!jornadas.length) {
+            mostrarAviso('Nenhuma jornada para gerar o resumo. Aplique o filtro e clique em Filtrar.');
+            return;
+        }
+        const porFuncionario = new Map();
+        jornadas.forEach(j => {
+            const chave = j.funcionario_id || 'sem';
+            if (!porFuncionario.has(chave)) {
+                porFuncionario.set(chave, {
+                    nome: j.funcionarios ? j.funcionarios.nome : '—',
+                    matricula: j.funcionarios ? j.funcionarios.matricula : '',
+                    cargo: (j.funcionarios && j.funcionarios.cargos) ? j.funcionarios.cargos : null,
+                    minutosTrabalhados: 0,
+                    minutosNoturnos: 0,
+                    minutosExtras: 0,
+                    valorNoturno: 0,
+                    valorExtras: 0,
+                    domingos: 0,
+                    feriados: 0
+                });
+            }
+            const f = porFuncionario.get(chave);
+            const dow = new Date(`${j.data_jornada}T00:00:00`).getDay();
+            const vh = (f.cargo && Number(f.cargo.divisor) > 0) ? Number(f.cargo.salario) / Number(f.cargo.divisor) : 0;
+            f.minutosTrabalhados += Number(j.minutos_trabalhados) || 0;
+            f.minutosNoturnos += Number(j.minutos_noturnos) || 0;
+            f.minutosExtras += Number(j.minutos_extras) || 0;
+            f.valorNoturno += (Number(j.minutos_noturnos) || 0) / 60 * vh * 0.2;
+            f.valorExtras += (Number(j.minutos_extras) || 0) / 60 * vh * fatorExtraJornada(j);
+            if (dow === 0) f.domingos++;
+            else if (j.feriado) f.feriados++;
+        });
+        const cabecalho = ['Funcionario', 'Matricula', 'Horas trabalhadas', 'Valor da hora', 'Salario', 'Adicional noturno (R$)', 'Horas extras', 'Valor hora extra (R$)', 'Domingos trabalhados', 'Feriados trabalhados', 'Total a pagar (R$)'];
+        const num = (v) => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
+        const linhas = [...porFuncionario.values()]
+            .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''))
+            .map(f => {
+                const vh = (f.cargo && Number(f.cargo.divisor) > 0) ? Number(f.cargo.salario) / Number(f.cargo.divisor) : 0;
+                const salario = f.cargo ? Number(f.cargo.salario) : 0;
+                const total = salario + f.valorNoturno + f.valorExtras;
+                return [
+                    f.nome,
+                    f.matricula || '',
+                    num(f.minutosTrabalhados / 60),
+                    vh ? num(vh) : '',
+                    f.cargo ? num(salario) : '',
+                    num(f.valorNoturno),
+                    num(f.minutosExtras / 60),
+                    num(f.valorExtras),
+                    f.domingos,
+                    f.feriados,
+                    num(total)
+                ];
+            });
+        const csv = [cabecalho, ...linhas].map(l =>
+            l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+        const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `resumo_motoristas_${elDataInicio.value}_${elDataFim.value}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
     const formatarDataBr = (iso) => {
         if (!iso) return '';
         const [a, m, d] = iso.split('-');
@@ -542,6 +608,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('btnFiltrar').addEventListener('click', carregarJornadas);
     document.getElementById('btnExportar').addEventListener('click', exportarCsv);
     document.getElementById('btnCartao').addEventListener('click', exportarCartao);
+    document.getElementById('btnResumo').addEventListener('click', exportarResumo);
     corpo.addEventListener('click', e => {
         const editar = e.target.closest('[data-editar]');
         const excluir = e.target.closest('[data-excluir]');
