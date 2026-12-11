@@ -274,21 +274,31 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function carregarJornadas() {
         const funcionarioId = elFiltroFuncionario.value;
-        let query = window.supabaseClient
-            .from('jornadas')
-            .select('id, funcionario_id, linha_id, data_jornada, frequencia_codigo, carro_inicial_id, local_inicial, hora_inicial, carro_final_id, local_final, hora_final, intervalo_inicio, intervalo_fim, minutos_trabalhados, minutos_extras, minutos_noturnos, observacao, feriado, limite_extra_min, funcionarios(nome, matricula, cargos(salario, divisor)), linhas(nome)')
-            .gte('data_jornada', elDataInicio.value)
-            .lte('data_jornada', elDataFim.value)
-            .order('data_jornada', { ascending: false });
-        if (funcionarioId) query = query.eq('funcionario_id', funcionarioId);
+        const tamanhoPagina = 1000;
+        let todas = [];
+        let pagina = 0;
+        while (true) {
+            let query = window.supabaseClient
+                .from('jornadas')
+                .select('id, funcionario_id, linha_id, data_jornada, frequencia_codigo, carro_inicial_id, local_inicial, hora_inicial, carro_final_id, local_final, hora_final, intervalo_inicio, intervalo_fim, minutos_trabalhados, minutos_extras, minutos_noturnos, observacao, feriado, limite_extra_min, funcionarios(nome, matricula, cargos(salario, divisor)), linhas(nome)')
+                .gte('data_jornada', elDataInicio.value)
+                .lte('data_jornada', elDataFim.value)
+                .order('data_jornada', { ascending: false })
+                .order('id', { ascending: true })
+                .range(pagina * tamanhoPagina, pagina * tamanhoPagina + tamanhoPagina - 1);
+            if (funcionarioId) query = query.eq('funcionario_id', funcionarioId);
 
-        const { data, error } = await query;
-        if (error) {
-            mostrarAviso('Não foi possível carregar as jornadas. Confira se jornada_ponto.sql foi aplicado.');
-            return;
+            const { data, error } = await query;
+            if (error) {
+                mostrarAviso('Não foi possível carregar as jornadas. Confira se jornada_ponto.sql foi aplicado.');
+                return;
+            }
+            todas = todas.concat(data || []);
+            if (!data || data.length < tamanhoPagina) break;
+            pagina++;
         }
         mostrarAviso('');
-        jornadas = data || [];
+        jornadas = todas;
         document.getElementById('corpoJornadas').innerHTML = jornadas.map(j => `
             <tr>
                 <td>${j.data_jornada || ''}</td>
