@@ -443,8 +443,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             f.minutosExtras += Number(j.minutos_extras) || 0;
             f.valorNoturno += (Number(j.minutos_noturnos) || 0) / 60 * vh * 0.2;
             f.valorExtras += (Number(j.minutos_extras) || 0) / 60 * vh * fatorExtraJornada(j);
-            if (dow === 0) f.domingos++;
-            else if (j.feriado) f.feriados++;
+            if (j.minutos_trabalhados != null) {
+                if (dow === 0) f.domingos++;
+                else if (j.feriado) f.feriados++;
+            }
         });
         const cabecalho = ['Funcionario', 'Matricula', 'Horas trabalhadas', 'Valor da hora', 'Salario', 'Adicional noturno (R$)', 'Horas extras', 'Valor hora extra (R$)', 'Domingos trabalhados', 'Feriados trabalhados', 'Total a pagar (R$)'];
         const num = (v) => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
@@ -597,7 +599,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     elIntervaloInicio.addEventListener('change', atualizarPrevia);
     elIntervaloFim.addEventListener('change', atualizarPrevia);
     elCampoData.addEventListener('change', () => {
-        if (ehDomingo(elCampoData.value)) elCampoFeriado.checked = true;
+        elCampoFeriado.checked = ehDomingo(elCampoData.value);
         atualizarPrevia();
     });
     elCampoFeriado.addEventListener('change', atualizarPrevia);
