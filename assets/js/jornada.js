@@ -51,6 +51,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let marcacoesTemp = [];
     let cargos = [];
     let setores = [];
+    let feriados = new Set();
     const fmtMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
     const dataParaInput = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -69,8 +70,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         return !!dataIso && new Date(`${dataIso}T00:00:00`).getDay() === 0;
     }
 
+    function ehFeriado(dataIso) {
+        return !!dataIso && feriados.has(dataIso);
+    }
+
     function fatorExtraJornada(j) {
-        return (j && (j.feriado || ehDomingo(j.data_jornada))) ? 2 : 1.6;
+        return (j && (ehFeriado(j.data_jornada) || j.feriado)) ? 2 : 1.6;
     }
 
     function minutosNoturnos(inicio, fim) {
@@ -98,6 +103,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         const sinal = min < 0 ? '-' : '';
         const abs = Math.abs(min);
         return `${sinal}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+    }
+
+    function minutosNegativosJornada(j) {
+        if (!j || j.minutos_trabalhados == null) return null;
+        const limite = Number(j.limite_extra_min) || 440;
+        const saldo = Number(j.minutos_trabalhados) - limite;
+        return saldo < 0 ? saldo : 0;
+    }
+
+    async function carregarFeriados() {
+        const { data } = await window.supabaseClient.from('feriados').select('data');
+        feriados = new Set((data || []).map(f => f.data));
     }
 
     async function carregarBasicos() {
@@ -175,7 +192,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         elObservacao.value = '';
         elIntervaloInicio.value = '';
         elIntervaloFim.value = '';
-        elCampoFeriado.checked = ehDomingo(elCampoData.value);
+        elCampoFeriado.checked = ehFeriado(elCampoData.value);
         elCampoRegime.value = '';
         marcacoesTemp = [];
         renderizarMarcacoes();
@@ -234,8 +251,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('previaThe').textContent = total === null ? '—' : minutosParaHora(Math.max(0, total - limiteExtra));
         document.getElementById('previaNoturno').textContent = total === null ? '—' : minutosParaHora(noturno);
         elPrevIntervalo.textContent = minutosParaHora(intervalo);
-        const feriadoDia = elCampoFeriado.checked || ehDomingo(elCampoData.value);
-        document.getElementById('previaFator').textContent = `×${(feriadoDia ? '2,0' : '1,6')}${feriadoDia ? ' (domingo/feriado)' : ''}`;
+        const feriadoDia = elCampoFeriado.checked || ehFeriado(elCampoData.value);
+        document.getElementById('previaFator').textContent = `×${(feriadoDia ? '2,0' : '1,6')}${feriadoDia ? ' (feriado)' : ''}`;
     }
 
     async function carregarGrade() {
@@ -280,7 +297,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         while (true) {
             let query = window.supabaseClient
                 .from('jornadas')
-                .select('id, funcionario_id, linha_id, data_jornada, frequencia_codigo, carro_inicial_id, local_inicial, hora_inicial, carro_final_id, local_final, hora_final, intervalo_inicio, intervalo_fim, minutos_trabalhados, minutos_extras, minutos_noturnos, observacao, feriado, limite_extra_min, funcionarios(nome, matricula, cargos(salario, divisor)), linhas(nome)')
+                .select('id, funcionario_id, linha_id, data_jornada, frequencia_codigo, carro_inicial_id, local_inicial, hora_inicial, carro_final_id, local_final, hora_final, intervalo_inicio, intervalo_fim, minutos_trabalhados, minutos_extras, minutos_noturnos, observacao, feriado, limite_extra_min, funcionarios(nome, matricula, setores(nome), cargos(salario, divisor)), linhas(nome)')
                 .gte('data_jornada', elDataInicio.value)
                 .lte('data_jornada', elDataFim.value)
                 .order('data_jornada', { ascending: false })
@@ -379,7 +396,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function exportarCsv() {
-        const cabecalho = ['Data', 'Motorista/Cobrador', 'Linha', 'Frequencia', 'Carro inicial', 'Local inicial', 'Hora inicial', 'Carro final', 'Local final', 'Hora final', 'Inicio intervalo', 'Fim intervalo', 'Intervalo', 'THT', 'Extras', 'Noturno', 'Valor hora', 'Valor hora extra', 'Total a pagar (horas extras)', 'Observacao'];
+        const cabecalho = ['Data', 'Motorista/Cobrador', 'Linha', 'Frequencia', 'Carro inicial', 'Local inicial', 'Hora inicial', 'Carro final', 'Local final', 'Hora final', 'Inicio intervalo', 'Fim intervalo', 'Intervalo', 'THT', 'Extras', 'Horas negativas', 'Noturno', 'Valor hora', 'Valor hora extra', 'Total a pagar (horas extras)', 'Observacao'];
         const linhasCsv = jornadas.map(j => [
             j.data_jornada,
             j.funcionarios ? j.funcionarios.nome : '',
@@ -396,6 +413,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             minutosParaHora(calcularMinutos(j.intervalo_inicio, j.intervalo_fim)),
             minutosParaHora(j.minutos_trabalhados),
             minutosParaHora(j.minutos_extras),
+            minutosParaHora(minutosNegativosJornada(j)),
             minutosParaHora(j.minutos_noturnos),
             (j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? valorHora(j.funcionarios.cargos).toFixed(2).replace('.', ',') : '',
             (j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? (valorHora(j.funcionarios.cargos) * fatorExtraJornada(j)).toFixed(2).replace('.', ',') : '',
@@ -425,10 +443,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 porFuncionario.set(chave, {
                     nome: j.funcionarios ? j.funcionarios.nome : '—',
                     matricula: j.funcionarios ? j.funcionarios.matricula : '',
+                    setor: (j.funcionarios && j.funcionarios.setores) ? j.funcionarios.setores.nome : '',
                     cargo: (j.funcionarios && j.funcionarios.cargos) ? j.funcionarios.cargos : null,
                     minutosTrabalhados: 0,
+                    minutosExtrasPos: 0,
+                    minutosExtrasNeg: 0,
                     minutosNoturnos: 0,
-                    minutosExtras: 0,
                     valorNoturno: 0,
                     valorExtras: 0,
                     domingos: 0,
@@ -440,31 +460,41 @@ document.addEventListener('DOMContentLoaded', async () => {
             const vh = (f.cargo && Number(f.cargo.divisor) > 0) ? Number(f.cargo.salario) / Number(f.cargo.divisor) : 0;
             f.minutosTrabalhados += Number(j.minutos_trabalhados) || 0;
             f.minutosNoturnos += Number(j.minutos_noturnos) || 0;
-            f.minutosExtras += Number(j.minutos_extras) || 0;
             f.valorNoturno += (Number(j.minutos_noturnos) || 0) / 60 * vh * 0.2;
-            f.valorExtras += (Number(j.minutos_extras) || 0) / 60 * vh * fatorExtraJornada(j);
             if (j.minutos_trabalhados != null) {
-                if (dow === 0) f.domingos++;
-                else if (j.feriado) f.feriados++;
+                const limite = Number(j.limite_extra_min) || 440;
+                const saldo = Number(j.minutos_trabalhados) - limite;
+                if (saldo > 0) {
+                    f.minutosExtrasPos += saldo;
+                    f.valorExtras += saldo / 60 * vh * fatorExtraJornada(j);
+                } else if (saldo < 0) {
+                    f.minutosExtrasNeg += -saldo;
+                    f.valorExtras -= (-saldo) / 60 * vh;
+                }
+                if (ehFeriado(j.data_jornada)) f.feriados++;
+                else if (dow === 0) f.domingos++;
             }
         });
-        const cabecalho = ['Funcionario', 'Matricula', 'Horas trabalhadas', 'Valor da hora', 'Salario', 'Adicional noturno (R$)', 'Horas extras', 'Valor hora extra (R$)', 'Domingos trabalhados', 'Feriados trabalhados', 'Total a pagar (R$)'];
+        const cabecalho = ['Funcionario', 'Matricula', 'Setor', 'Horas trabalhadas', 'Horas extras', 'Horas negativas', 'Valor da hora', 'Salario', 'Adicional noturno (R$)', 'Valor hora extra (R$)', 'Domingos trabalhados', 'Feriados trabalhados', 'Total a pagar (R$)'];
         const num = (v) => (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
         const linhas = [...porFuncionario.values()]
             .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''))
             .map(f => {
                 const vh = (f.cargo && Number(f.cargo.divisor) > 0) ? Number(f.cargo.salario) / Number(f.cargo.divisor) : 0;
                 const salario = f.cargo ? Number(f.cargo.salario) : 0;
-                const total = salario + f.valorNoturno + f.valorExtras;
+                const valorExtras = Math.max(0, f.valorExtras);
+                const total = salario + f.valorNoturno + valorExtras;
                 return [
                     f.nome,
                     f.matricula || '',
+                    f.setor || '',
                     num(f.minutosTrabalhados / 60),
+                    num(f.minutosExtrasPos / 60),
+                    num(-f.minutosExtrasNeg / 60),
                     vh ? num(vh) : '',
                     f.cargo ? num(salario) : '',
                     num(f.valorNoturno),
-                    num(f.minutosExtras / 60),
-                    num(f.valorExtras),
+                    num(valorExtras),
                     f.domingos,
                     f.feriados,
                     num(total)
@@ -599,7 +629,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     elIntervaloInicio.addEventListener('change', atualizarPrevia);
     elIntervaloFim.addEventListener('change', atualizarPrevia);
     elCampoData.addEventListener('change', () => {
-        elCampoFeriado.checked = ehDomingo(elCampoData.value);
+        elCampoFeriado.checked = ehFeriado(elCampoData.value);
         atualizarPrevia();
     });
     elCampoFeriado.addEventListener('change', atualizarPrevia);
@@ -831,6 +861,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    await carregarFeriados();
     await carregarBasicos();
     await carregarJornadas();
     await carregarTudo();
