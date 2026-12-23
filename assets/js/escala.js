@@ -103,6 +103,40 @@ document.addEventListener('DOMContentLoaded', async () => {
             const conflito = isSubstituicao
                 ? 'escala_operacional_id,data_substituicao'
                 : 'escala_operacional_id,data_folga';
+
+            if (isSubstituicao) {
+                const conflitoAlocacao = escalasCarregadas.find(item =>
+                    item.data_escala === dateInput.value
+                    && item.escala_operacional_id
+                    && item.escala_operacional_id !== escalaId
+                    && !item.escala_em_branco
+                    && (item.motorista_substituto_id || item.motorista_id) === substitutoInformado
+                );
+                if (conflitoAlocacao) {
+                    const escalaOrigem = escalasOperacionaisCarregadas.find(item => item.id === conflitoAlocacao.escala_operacional_id);
+                    const codigoOrigem = escalaOrigem ? escalaOrigem.codigo : 'outra escala';
+                    const dataBr = formatarData(dateInput.value);
+                    const confirmar = window.confirm(
+                        `Este motorista já está escalado na escala ${codigoOrigem} em ${dataBr}.\n\n` +
+                        `Ao confirmar, ele será movido para a escala ${escala.codigo} nesta data e a escala ${codigoOrigem} ficará EM BRANCO nesse dia.\n\nDeseja continuar?`
+                    );
+                    if (!confirmar) {
+                        return;
+                    }
+                    const { error: erroRealocar } = await window.supabaseClient.rpc('realocar_motorista_escala', {
+                        p_escala_destino_id: escalaId,
+                        p_data: dateInput.value,
+                        p_motorista_id: substitutoInformado
+                    });
+                    if (erroRealocar) {
+                        alert(`Não foi possível realocar o motorista: ${erroRealocar.message}`);
+                        return;
+                    }
+                    await carregarEscalas();
+                    return;
+                }
+            }
+
             const { error } = await window.supabaseClient.from(tabela).upsert(valores, { onConflict: conflito });
             if (error) {
                 alert(`Não foi possível registrar ${isSubstituicao ? 'a substituição' : 'a exceção'}: ${error.message}`);
