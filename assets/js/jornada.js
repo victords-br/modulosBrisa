@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function minutosParaHora(min) {
         if (min === null || min === undefined) return '—';
-        const sinal = min < 0 ? '-' : '';
+        const sinal = min < 0 ? '\u2212' : '';
         const abs = Math.abs(min);
         return `${sinal}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
     }
