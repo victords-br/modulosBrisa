@@ -105,6 +105,7 @@ Deno.serve(async (request) => {
       const { data: driverRows, error: driversError } = await admin
         .from("funcionarios")
         .select("id, nome, matricula")
+        .eq("ativo", true)
         .order("nome");
       if (driversError) throw driversError;
 

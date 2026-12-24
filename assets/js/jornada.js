@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function carregarBasicos() {
         const [resFunc, resLinhas, resCarros, resFreq] = await Promise.all([
-            window.supabaseClient.from('funcionarios').select('id, nome, matricula').order('nome'),
+            window.supabaseClient.from('funcionarios').select('id, nome, matricula').eq('ativo', true).order('nome'),
             window.supabaseClient.from('linhas').select('id, nome').order('nome'),
             window.supabaseClient.from('carros').select('id, numero_ordem, modelo').order('numero_ordem'),
             window.supabaseClient.from('jornada_frequencias').select('codigo, nome').order('codigo')
@@ -824,15 +824,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     async function carregarFuncionarios() {
-        const { data, error } = await window.supabaseClient
+        const mostrarInativos = document.getElementById('chkInativosFunc')?.checked;
+        let consulta = window.supabaseClient
             .from('funcionarios')
-            .select('id, nome, matricula, cpf, rg, endereco, telefone, deficiente, cargo_id, setor_id, cargos(nome, salario, divisor), setores(nome)')
+            .select('id, nome, matricula, cpf, rg, endereco, telefone, deficiente, ativo, cargo_id, setor_id, cargos(nome, salario, divisor), setores(nome)')
+            .order('ativo', { ascending: false })
             .order('nome');
+        if (!mostrarInativos) consulta = consulta.eq('ativo', true);
+        const { data, error } = await consulta;
         if (error) { mostrarAviso(`Funcionários: ${error.message}`); return; }
         const lista = data || [];
         document.getElementById('listaFuncionarios').innerHTML = lista.map(f => `<tr>
             <td>${f.matricula || '—'}</td>
-            <td>${f.nome}</td>
+            <td>${f.nome}${f.ativo ? '' : ' <span class="badge text-bg-secondary">Inativo</span>'}</td>
             <td>${f.cargos ? f.cargos.nome : '—'}</td>
             <td>${f.setores ? f.setores.nome : '—'}</td>
             <td>${f.cpf || '—'}</td>
@@ -840,8 +844,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             <td>${f.deficiente ? 'Sim' : '—'}</td>
             <td class="text-end">${f.cargos ? fmtMoeda.format(valorHora(f.cargos)) : '—'}</td>
             <td class="text-end">
-                <button class="btn btn-outline-primary btn-sm" type="button" data-editar-func="${f.id}">Editar</button>
-                <button class="btn btn-outline-danger btn-sm" type="button" data-excluir-func="${f.id}">Excluir</button>
+                <div class="d-inline-flex gap-1 justify-content-end flex-nowrap">
+                    <button class="btn btn-outline-primary btn-sm" type="button" data-editar-func="${f.id}">Editar</button>
+                    ${f.ativo
+                        ? `<button class="btn btn-outline-danger btn-sm" type="button" data-desativar-func="${f.id}">Desativar</button>`
+                        : `<button class="btn btn-outline-success btn-sm" type="button" data-reativar-func="${f.id}">Reativar</button>`}
+                </div>
             </td></tr>`).join('');
     }
 
@@ -891,15 +899,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('btnNovoFuncionario').addEventListener('click', () => abrirFuncionario(null));
     document.getElementById('btnCancelarFuncionario').addEventListener('click', () => { document.getElementById('painelFuncionario').hidden = true; });
     document.getElementById('btnSalvarFuncionario').addEventListener('click', salvarFuncionario);
+    document.getElementById('chkInativosFunc')?.addEventListener('change', carregarFuncionarios);
     document.getElementById('listaFuncionarios').addEventListener('click', async e => {
         const ed = e.target.closest('[data-editar-func]');
-        const ex = e.target.closest('[data-excluir-func]');
+        const desativar = e.target.closest('[data-desativar-func]');
+        const reativar = e.target.closest('[data-reativar-func]');
         if (ed) {
             const { data } = await window.supabaseClient.from('funcionarios').select('*').eq('id', ed.dataset.editarFunc).single();
             if (data) abrirFuncionario(data);
-        } else if (ex && window.confirm('Excluir este funcionário?')) {
-            const { error } = await window.supabaseClient.from('funcionarios').delete().eq('id', ex.dataset.excluirFunc);
-            if (error) { mostrarAviso(`Não foi possível excluir: ${error.message}`); return; }
+        } else if (desativar && window.confirm('Desativar este funcionário? Ele deixará de aparecer nas seleções, mas o histórico é preservado.')) {
+            const { error } = await window.supabaseClient.from('funcionarios').update({ ativo: false }).eq('id', desativar.dataset.desativarFunc);
+            if (error) { mostrarAviso(`Não foi possível desativar: ${error.message}`); return; }
+            await carregarFuncionarios();
+        } else if (reativar) {
+            const { error } = await window.supabaseClient.from('funcionarios').update({ ativo: true }).eq('id', reativar.dataset.reativarFunc);
+            if (error) { mostrarAviso(`Não foi possível reativar: ${error.message}`); return; }
             await carregarFuncionarios();
         }
     });

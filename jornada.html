@@ -219,7 +219,10 @@
                 <div class="d-none" id="abaFuncionarios">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="fw-bold text-dark mb-0">Funcionários cadastrados</h6>
-                        <button class="btn btn-primary-custom btn-sm" type="button" id="btnNovoFuncionario">Novo funcionário</button>
+                        <div class="d-flex align-items-center gap-3">
+                            <div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="chkInativosFunc"><label class="form-check-label small" for="chkInativosFunc">Mostrar inativos</label></div>
+                            <button class="btn btn-primary-custom btn-sm" type="button" id="btnNovoFuncionario">Novo funcionário</button>
+                        </div>
                     </div>
                     <div class="card p-4 card-modern mb-4" id="painelFuncionario" hidden>
                         <input type="hidden" id="funcId">
@@ -244,7 +247,7 @@
                     </div>
                     <div class="card p-4 card-modern">
                         <div class="table-responsive"><table class="table table-sm align-middle mb-0">
-                            <thead><tr><th>Matrícula</th><th>Nome</th><th>Cargo</th><th>Setor</th><th>CPF</th><th>Telefone</th><th>PCD</th><th class="text-end">Valor hora</th><th class="text-end">Ações</th></tr></thead>
+                            <thead><tr><th>Matrícula</th><th>Nome</th><th>Cargo</th><th>Setor</th><th>CPF</th><th>Telefone</th><th class="text-center">PCD</th><th class="text-end">Valor hora</th><th class="text-end text-nowrap">Ações</th></tr></thead>
                             <tbody id="listaFuncionarios"></tbody>
                         </table></div>
                     </div>

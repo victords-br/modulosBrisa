@@ -322,6 +322,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const { data, error } = await window.supabaseClient
             .from('funcionarios')
             .select('id, nome, matricula, funcao')
+            .eq('ativo', true)
             .order('nome');
 
         const selectMotorista = document.getElementById('escalaMotoristaId');
