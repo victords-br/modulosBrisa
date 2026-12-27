@@ -49,6 +49,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         listaEscalas.addEventListener('click', event => {
             const botao = event.target.closest('button[data-acao-escala]');
             const acaoFolga = event.target.closest('button[data-acao-folga]');
+            const acaoBranco = event.target.closest('button[data-acao-branco]');
             if (botao?.dataset.acaoEscala === 'editar') {
                 window.editarEscala(botao.dataset.id);
             } else if (botao?.dataset.acaoEscala === 'excluir') {
@@ -59,6 +60,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 excluirExcecaoFolga(acaoFolga.dataset.id);
             } else if (botao?.dataset.acaoSubstituicao === 'excluir') {
                 excluirSubstituicao(botao.dataset.id);
+            } else if (acaoBranco?.dataset.acaoBranco === 'restaurar') {
+                restaurarDiaEmBranco(acaoBranco);
             }
         });
         listaEscalas.addEventListener('submit', async event => {
@@ -76,6 +79,40 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             const isSubstituicao = Boolean(formSubstituicao);
             const substitutoInformado = form.querySelector('select').value;
+            if (isSubstituicao && substitutoInformado === '__BRANCO__') {
+                const confirmar = window.confirm(
+                    `Deseja deixar a escala ${escala.codigo} EM BRANCO em ${formatarData(dateInput.value)}?\n\n` +
+                    'As viagens deste dia ficarão sem motorista definido (sem substituto).'
+                );
+                if (!confirmar) {
+                    return;
+                }
+                await window.supabaseClient
+                    .from('substituicoes_escalas')
+                    .delete()
+                    .eq('escala_operacional_id', escalaId)
+                    .eq('data_substituicao', dateInput.value);
+                const { error: erroMarcar } = await window.supabaseClient
+                    .from('escalas_dias_em_branco')
+                    .upsert(
+                        { escala_operacional_id: escalaId, data_escala: dateInput.value, user_id: usuarioLogado.id },
+                        { onConflict: 'escala_operacional_id,data_escala' }
+                    );
+                if (erroMarcar) {
+                    alert(`Não foi possível deixar a escala em branco: ${erroMarcar.message}`);
+                    return;
+                }
+                const { error: erroBranco } = await window.supabaseClient.rpc('aplicar_dia_em_branco', {
+                    p_escala_operacional_id: escalaId,
+                    p_data: dateInput.value
+                });
+                if (erroBranco) {
+                    alert(`Não foi possível deixar a escala em branco: ${erroBranco.message}`);
+                    return;
+                }
+                await carregarEscalas();
+                return;
+            }
             if (isSubstituicao && escalaEstaEmFolga(escalaId, dateInput.value)) {
                 if (!escala.motorista_substituto_fixo_id) {
                     alert('Configure o substituto fixo da escala antes de registrar uma substituição em dia de folga.');
@@ -137,13 +174,62 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
             }
 
+            if (isSubstituicao) {
+                await window.supabaseClient
+                    .from('escalas_dias_em_branco')
+                    .delete()
+                    .eq('escala_operacional_id', escalaId)
+                    .eq('data_escala', dateInput.value);
+            }
             const { error } = await window.supabaseClient.from(tabela).upsert(valores, { onConflict: conflito });
             if (error) {
                 alert(`Não foi possível registrar ${isSubstituicao ? 'a substituição' : 'a exceção'}: ${error.message}`);
                 return;
             }
+            if (isSubstituicao) {
+                await window.supabaseClient
+                    .from('escalas_trabalho')
+                    .update({ escala_em_branco: false })
+                    .eq('escala_operacional_id', escalaId)
+                    .eq('data_escala', dateInput.value);
+            }
             await carregarEscalas();
         });
+    }
+
+    async function restaurarDiaEmBranco(botao) {
+        const escalaId = botao.dataset.id;
+        const form = botao.closest('form');
+        const dateInput = form ? form.querySelector('input[type="date"]') : null;
+        const escala = escalasOperacionaisCarregadas.find(item => item.id === escalaId);
+        if (!dateInput || !dateInput.value || !escala) {
+            alert('Informe a data para restaurar o titular.');
+            return;
+        }
+        const dataBr = formatarData(dateInput.value);
+        if (!window.confirm(`Restaurar o titular na escala ${escala.codigo} em ${dataBr}? A marcação de "em branco" será removida.`)) {
+            return;
+        }
+        await window.supabaseClient
+            .from('escalas_dias_em_branco')
+            .delete()
+            .eq('escala_operacional_id', escalaId)
+            .eq('data_escala', dateInput.value);
+        await window.supabaseClient
+            .from('substituicoes_escalas')
+            .delete()
+            .eq('escala_operacional_id', escalaId)
+            .eq('data_substituicao', dateInput.value);
+        const { error } = await window.supabaseClient
+            .from('escalas_trabalho')
+            .update({ escala_em_branco: false })
+            .eq('escala_operacional_id', escalaId)
+            .eq('data_escala', dateInput.value);
+        if (error) {
+            alert(`Não foi possível restaurar o titular: ${error.message}`);
+            return;
+        }
+        await carregarEscalas();
     }
 
     function resetarFormularioEscalaOperacional() {
@@ -887,9 +973,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 : '<span class="small text-muted">Nenhuma substituição registrada.</span>';
             const campoSubstituicao = podeAlterar ? `
                 <form class="row g-2 align-items-end mt-2" data-form-substituicao="${escaparHtml(escala.id)}">
-                    <div class="col-sm-4"><label class="form-label small" for="dataSubstituicao-${escaparHtml(escala.id)}">Data</label><input class="form-control form-control-sm" id="dataSubstituicao-${escaparHtml(escala.id)}" type="date" required></div>
-                    <div class="col-sm-5"><label class="form-label small" for="motoristaSubstituto-${escaparHtml(escala.id)}">Substituto do dia</label><select class="form-select form-select-sm" id="motoristaSubstituto-${escaparHtml(escala.id)}" required><option value="">Selecione o motorista...</option>${motoristasCarregados.map(motorista => `<option value="${escaparHtml(motorista.id)}">${escaparHtml(motorista.nome)} (${escaparHtml(motorista.matricula)})</option>`).join('')}</select></div>
-                    <div class="col-sm-3"><button class="btn btn-sm btn-outline-primary" type="submit">Registrar substituto</button></div>
+                    <div class="col-sm-3"><label class="form-label small" for="dataSubstituicao-${escaparHtml(escala.id)}">Data</label><input class="form-control form-control-sm" id="dataSubstituicao-${escaparHtml(escala.id)}" type="date" required></div>
+                    <div class="col-sm-4"><label class="form-label small" for="motoristaSubstituto-${escaparHtml(escala.id)}">Substituto do dia</label><select class="form-select form-select-sm" id="motoristaSubstituto-${escaparHtml(escala.id)}" required><option value="">Selecione o motorista...</option><option value="__BRANCO__">Deixar em branco (sem substituto)</option>${motoristasCarregados.map(motorista => `<option value="${escaparHtml(motorista.id)}">${escaparHtml(motorista.nome)} (${escaparHtml(motorista.matricula)})</option>`).join('')}</select></div>
+                    <div class="col-sm-5"><div class="d-flex gap-2"><button class="btn btn-sm btn-outline-primary" type="submit">Registrar substituto</button><button class="btn btn-sm btn-outline-secondary" type="button" data-acao-branco="restaurar" data-id="${escaparHtml(escala.id)}">Restaurar titular</button></div></div>
                 </form>` : '';
             return `<section class="escala-grupo-motorista">
                 <header class="escala-grupo-cabecalho">
@@ -1192,6 +1278,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     .eq('data_escala', dataDestino);
 
                 if (erroDestino) throw erroDestino;
+
+                if (escalasDestino && escalasDestino.length > 0) {
+                    alert(`A data ${dataDestino} já possui escala cadastrada (${escalasDestino.length} viagem(ns)).\nPara evitar replicar por cima, a replicação foi cancelada. Exclua a escala existente ou escolha outra data de destino.`);
+                    return;
+                }
 
                 const chaveEscala = escala => JSON.stringify([
                     escala.linha_id,
