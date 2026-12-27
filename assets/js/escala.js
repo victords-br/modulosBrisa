@@ -499,7 +499,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         })[caractere]);
     }
 
-    function gerarPdfEscala() {
+    async function gerarPdfEscala() {
         const dataSelecionada = filtroData?.value || '';
         const linhaSelecionada = filtroLinha?.value || '';
 
@@ -507,7 +507,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             alert('Selecione uma data e aplique o filtro antes de gerar o PDF.');
             return;
         }
-
         const codigoSelecionado = filtroCodigoEscala?.value.trim().toLocaleUpperCase('pt-BR') || '';
         if (!filtrosCarregados || filtrosCarregados.data !== dataSelecionada || filtrosCarregados.linha !== linhaSelecionada || filtrosCarregados.codigo !== codigoSelecionado) {
             alert('Aplique os filtros selecionados antes de gerar o PDF.');
@@ -517,6 +516,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (escalasCarregadas.length === 0 && folgasDiaCarregadas.length === 0) {
             alert('Não há escalas para a data selecionada.');
             return;
+        }
+
+        const afastadosPdf = await obterAfastadosNaEscala();
+        if (afastadosPdf.length) {
+            const nomes = [...new Set(afastadosPdf.map(item => item.funcionario_nome))].join(', ');
+            if (!window.confirm(`Atenção: há funcionário(s) afastado(s)/desativado(s) escalado(s) (${nomes}). O PDF será gerado com a vaga em branco. Deseja continuar?`)) {
+                return;
+            }
         }
 
         const paginaImpressao = window.open('escala-impressao.html', '_blank');
@@ -690,9 +697,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         data.forEach(item => {
             item.funcionarios = motoristaPorId.get(item.motorista_id) || null;
             const substituicao = substituicaoPorEscalaData.get(`${item.escala_operacional_id}:${item.data_escala}`);
-            item.motorista_substituto = motoristaPorId.get(
-                item.motorista_substituto_id || substituicao?.motorista_substituto_id
-            ) || null;
+            item.substituto_previsto_id = item.motorista_substituto_id || substituicao?.motorista_substituto_id || null;
+            item.motorista_substituto = motoristaPorId.get(item.substituto_previsto_id) || null;
         });
 
         escalasCarregadas = data || [];
@@ -772,12 +778,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const carroNome = item.carros?.numero_ordem || 'Carro removido';
                 const modeloCarro = item.carros?.modelo;
                 const substituto = item.motorista_substituto?.nome;
+                const substitutoAusente = Boolean(item.substituto_previsto_id) && !substituto;
                 const titularNome = item.funcionarios?.nome;
                 const escalaEmBranco = Boolean(item.escala_em_branco);
                 const motoristaDoDia = escalaEmBranco ? null : (substituto || titularNome);
                 const etiqueta = escalaEmBranco
                     ? '<span class="badge text-bg-danger ms-1">Escala em branco</span>'
-                    : (substituto ? `<span class="badge text-bg-warning ms-1">Substituto de ${escaparHtml(titularNome || 'titular')}</span>` : '');
+                    : (substitutoAusente
+                        ? '<span class="badge text-bg-warning">SEM SUBSTITUTO</span>'
+                        : (substituto ? `<span class="badge text-bg-warning ms-1">Substituto de ${escaparHtml(titularNome || 'titular')}</span>` : ''));
                 const maisUmDia = terminaNoDiaSeguinte(item.hora_inicio, item.hora_fim);
                 const acoes = podeAlterar ? `<div class="escala-acoes">
                         <button class="btn btn-sm btn-outline-primary" type="button" data-acao-escala="editar" data-id="${escaparHtml(item.id)}" aria-label="Editar viagem de ${escaparHtml(nomeGrupo)}">Editar</button>
@@ -788,7 +797,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <td class="text-nowrap escala-tabela-hora">${escaparHtml(formatarHora(item.hora_inicio))}<span aria-hidden="true">–</span>${escaparHtml(formatarHora(item.hora_fim))}${maisUmDia ? ' <small>(+1)</small>' : ''}</td>
                     <td>${escaparHtml(linhaNome)}</td>
                     <td>${item.sentido ? `<span class="escala-sentido">${escaparHtml(item.sentido)}</span>` : '<span class="text-muted">—</span>'}</td>
-                    <td>${escaparHtml(motoristaDoDia || 'Não definido')}${etiqueta}</td>
+                    <td>${substitutoAusente ? '' : escaparHtml(motoristaDoDia || 'Não definido')}${etiqueta}</td>
                     <td class="text-nowrap">${escaparHtml(carroNome)}${modeloCarro ? ` · ${escaparHtml(modeloCarro)}` : ''}</td>
                     <td>${escaparHtml(item.local_inicio || '—')} <span aria-hidden="true">→</span> ${escaparHtml(item.local_final || '—')}</td>
                     <td class="text-end">${acoes}</td>
@@ -926,6 +935,37 @@ document.addEventListener('DOMContentLoaded', async () => {
         const gruposHtml = [...gruposDeEscala, listaLegados].filter(Boolean).join('')
             || '<div class="escala-vazia">Nenhuma escala ou viagem encontrada para esses filtros.</div>';
         listaEscalas.innerHTML = renderizarPainelFolgas() + gruposHtml;
+        await verificarAfastadosNaEscala();
+    }
+
+    async function obterAfastadosNaEscala() {
+        const idsEscalas = [...new Set(escalasCarregadas.map(item => item.escala_operacional_id).filter(Boolean))];
+        if (!idsEscalas.length) return [];
+        const { data, error } = await window.supabaseClient.rpc('listar_afastados_na_escala', { p_escala_ids: idsEscalas });
+        if (error) {
+            console.error('Erro ao consultar afastados na escala:', error);
+            return [];
+        }
+        return data || [];
+    }
+
+    async function verificarAfastadosNaEscala() {
+        const afastados = await obterAfastadosNaEscala();
+        const anterior = document.getElementById('avisoAfastadosEscala');
+        if (anterior) anterior.remove();
+        if (!afastados.length || !listaEscalas) return;
+        const lista = afastados.map(item => {
+            const nome = escaparHtml(item.funcionario_nome || 'Funcionário');
+            const data = formatarData(item.data_escala);
+            const motivo = item.motivo === 'INATIVO' ? 'desativado' : 'afastado';
+            return `<li><strong>${nome}</strong> — escala <strong>${escaparHtml(item.escala_codigo || 'sem código')}</strong> em ${data} (${motivo}).</li>`;
+        }).join('');
+        const aviso = document.createElement('div');
+        aviso.id = 'avisoAfastadosEscala';
+        aviso.className = 'alert alert-warning d-flex align-items-start gap-2';
+        aviso.setAttribute('role', 'alert');
+        aviso.innerHTML = `<div><strong>Atenção:</strong> há funcionário(s) afastado(s)/desativado(s) escalado(s) na escala. A vaga abaixo aparece como <em>Escala em branco</em> e deve ser substituída:<ul class="mb-0">${lista}</ul></div>`;
+        listaEscalas.prepend(aviso);
     }
 
     function resetarFormulario() {
@@ -1004,6 +1044,15 @@ document.addEventListener('DOMContentLoaded', async () => {
                 ...dados,
                 linha_id: Number(dados.linha_id)
             };
+
+            const { data: afastadoNaData, error: erroAfastadoData } = await window.supabaseClient.rpc('funcionario_afastado_em_data', {
+                p_funcionario_id: dados.motorista_id,
+                p_data: dados.data_escala
+            });
+            if (!erroAfastadoData && afastadoNaData === true) {
+                alert('Este funcionário está afastado ou desativado nesta data e não pode ser escalado. Substitua-o ou ajuste o afastamento antes de salvar.');
+                return;
+            }
 
             let result;
 

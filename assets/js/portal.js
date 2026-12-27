@@ -52,6 +52,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         combustivel: 'https://gestaofrota.brisatransportes.com/combustivel.html',
         escala: 'escala.html',
         jornada: 'jornada.html',
+        afastamentos: 'afastamentos.html',
         usuarios: 'ti.html'
     };
     const modulosIndisponiveis = new Set(['checklist', 'portaria']);

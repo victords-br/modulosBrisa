@@ -6,6 +6,8 @@ window.modulePermissions = {
     os: ['Administração', 'TI'],
     escala: ['Administração', 'Operacional', 'TI'],
     jornada: ['Administração', 'Operacional', 'TI'],
+    afastamentos: ['Administração', 'Operacional', 'TI'],
+    substituicoes: ['Administração', 'Operacional', 'TI'],
     usuarios: ['TI'],
     auditoria: ['TI'],
     indicadores: ['Administração', 'Financeiro', 'TI'],

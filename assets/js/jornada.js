@@ -907,13 +907,31 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (ed) {
             const { data } = await window.supabaseClient.from('funcionarios').select('*').eq('id', ed.dataset.editarFunc).single();
             if (data) abrirFuncionario(data);
-        } else if (desativar && window.confirm('Desativar este funcionário? Ele deixará de aparecer nas seleções, mas o histórico é preservado.')) {
+        } else if (desativar) {
+            const hoje = new Date();
+            const isoHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+            const dataDesativacao = window.prompt('Data da desativação (AAAA-MM-DD):', isoHoje);
+            if (dataDesativacao === null) return;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(dataDesativacao)) { mostrarAviso('Data inválida. Use o formato AAAA-MM-DD.'); return; }
             const { error } = await window.supabaseClient.from('funcionarios').update({ ativo: false }).eq('id', desativar.dataset.desativarFunc);
             if (error) { mostrarAviso(`Não foi possível desativar: ${error.message}`); return; }
+            const { error: erroAfast } = await window.supabaseClient.from('afastamentos_funcionarios').insert({
+                funcionario_id: desativar.dataset.desativarFunc,
+                tipo: 'DESATIVACAO',
+                data_inicio: dataDesativacao
+            });
+            if (erroAfast) { mostrarAviso(`Desativado, mas não foi possível registrar a data: ${erroAfast.message}`); return; }
             await carregarFuncionarios();
         } else if (reativar) {
             const { error } = await window.supabaseClient.from('funcionarios').update({ ativo: true }).eq('id', reativar.dataset.reativarFunc);
             if (error) { mostrarAviso(`Não foi possível reativar: ${error.message}`); return; }
+            const hoje = new Date();
+            const isoHoje = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+            await window.supabaseClient.from('afastamentos_funcionarios')
+                .update({ data_fim: isoHoje })
+                .eq('funcionario_id', reativar.dataset.reativarFunc)
+                .eq('tipo', 'DESATIVACAO')
+                .is('data_fim', null);
             await carregarFuncionarios();
         }
     });
