@@ -114,13 +114,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                 return;
             }
             if (isSubstituicao && escalaEstaEmFolga(escalaId, dateInput.value)) {
-                if (!escala.motorista_substituto_fixo_id) {
-                    alert('Configure o substituto fixo da escala antes de registrar uma substituição em dia de folga.');
-                    return;
-                }
                 if (substitutoInformado !== escala.motorista_substituto_fixo_id) {
-                    alert('Em dia de folga, deve ser usado o substituto fixo configurado para a escala.');
-                    return;
+                    const fixo = escala.motorista_substituto_fixo_id
+                        ? motoristasCarregados.find(item => item.id === escala.motorista_substituto_fixo_id)
+                        : null;
+                    const escolhido = motoristasCarregados.find(item => item.id === substitutoInformado);
+                    const fixoNome = fixo ? fixo.nome : 'nenhum substituto fixo cadastrado';
+                    const confirmar = window.confirm(
+                        `Esta é uma data de FOLGA da escala ${escala.codigo}.\n\n` +
+                        `O substituto fixo configurado é ${fixoNome}, mas você escolheu ${escolhido ? escolhido.nome : substitutoInformado}.\n\n` +
+                        'Deseja FORÇAR esta substituição mesmo assim?'
+                    );
+                    if (!confirmar) {
+                        return;
+                    }
                 }
             }
             const valores = isSubstituicao
@@ -142,20 +149,22 @@ document.addEventListener('DOMContentLoaded', async () => {
                 : 'escala_operacional_id,data_folga';
 
             if (isSubstituicao) {
-                const conflitoAlocacao = escalasCarregadas.find(item =>
+                const conflitosAlocacao = escalasCarregadas.filter(item =>
                     item.data_escala === dateInput.value
                     && item.escala_operacional_id
                     && item.escala_operacional_id !== escalaId
                     && !item.escala_em_branco
                     && (item.motorista_substituto_id || item.motorista_id) === substitutoInformado
                 );
-                if (conflitoAlocacao) {
-                    const escalaOrigem = escalasOperacionaisCarregadas.find(item => item.id === conflitoAlocacao.escala_operacional_id);
-                    const codigoOrigem = escalaOrigem ? escalaOrigem.codigo : 'outra escala';
+                if (conflitosAlocacao.length) {
+                    const idsOrigem = [...new Set(conflitosAlocacao.map(item => item.escala_operacional_id))];
+                    const codigosOrigem = idsOrigem
+                        .map(id => escalasOperacionaisCarregadas.find(item => item.id === id)?.codigo || 'outra escala')
+                        .join(', ');
                     const dataBr = formatarData(dateInput.value);
                     const confirmar = window.confirm(
-                        `Este motorista já está escalado na escala ${codigoOrigem} em ${dataBr}.\n\n` +
-                        `Ao confirmar, ele será movido para a escala ${escala.codigo} nesta data e a escala ${codigoOrigem} ficará EM BRANCO nesse dia.\n\nDeseja continuar?`
+                        `Este motorista já está escalado na(s) escala(s) ${codigosOrigem} em ${dataBr}.\n\n` +
+                        `Ao confirmar, ele será movido para a escala ${escala.codigo} nesta data e a(s) escala(s) ${codigosOrigem} ficará(ão) EM BRANCO nesse dia.\n\nDeseja continuar?`
                     );
                     if (!confirmar) {
                         return;
@@ -168,6 +177,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (erroRealocar) {
                         alert(`Não foi possível realocar o motorista: ${erroRealocar.message}`);
                         return;
+                    }
+                    for (const idOrigem of idsOrigem) {
+                        await window.supabaseClient
+                            .from('escalas_dias_em_branco')
+                            .upsert(
+                                { escala_operacional_id: idOrigem, data_escala: dateInput.value, user_id: usuarioLogado.id },
+                                { onConflict: 'escala_operacional_id,data_escala' }
+                            );
+                        await window.supabaseClient.rpc('aplicar_dia_em_branco', {
+                            p_escala_operacional_id: idOrigem,
+                            p_data: dateInput.value
+                        });
                     }
                     await carregarEscalas();
                     return;
