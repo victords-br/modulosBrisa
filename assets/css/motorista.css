@@ -68,35 +68,118 @@ body.motorista-page {
     font-weight: 700;
 }
 
-.motorista-turno {
-    display: grid;
-    grid-template-columns: minmax(112px, 150px) minmax(0, 1fr);
-    gap: 1rem;
+.motorista-card {
     margin-bottom: 0.65rem;
-    padding: 1rem;
     border: 1px solid #dce5e2;
-    border-left: 4px solid #d6a53a;
-    border-radius: 6px;
+    border-radius: 10px;
     background: #fff;
+    overflow: hidden;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
-.motorista-turno.motorista-folga {
-    border-left-color: #3c8175;
-    background: #f8fbfa;
+.motorista-card-turno {
+    border-left: 4px solid #d6a53a;
+    box-shadow: 0 1px 2px rgba(23, 59, 60, 0.06);
 }
 
-.motorista-folga .motorista-horario {
-    align-self: center;
-    color: #236344;
-    font-size: 0.9rem;
-    letter-spacing: 0.06em;
+.motorista-card-turno.motorista-card-aberto {
+    border-color: #cbd6d3;
+    box-shadow: 0 4px 14px rgba(23, 59, 60, 0.12);
 }
 
-.motorista-horario {
+.motorista-card-cabecalho {
+    display: grid;
+    grid-template-columns: minmax(112px, 150px) minmax(0, 1fr) 1.25rem;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    padding: 1rem;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+}
+
+.motorista-card-cabecalho:hover {
+    background: #f6faf9;
+}
+
+.motorista-card-hora {
     color: #173b3c;
     font-size: 1.05rem;
     font-weight: 800;
     white-space: nowrap;
+}
+
+.motorista-chevron {
+    justify-self: end;
+    width: 0.6rem;
+    height: 0.6rem;
+    border-right: 2px solid #3c8175;
+    border-bottom: 2px solid #3c8175;
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+}
+
+.motorista-card-aberto .motorista-chevron {
+    transform: rotate(-135deg);
+}
+
+.motorista-viagens {
+    padding: 0.25rem 1rem 0.6rem;
+    border-top: 1px dashed #e2ebe8;
+}
+
+.motorista-viagem {
+    display: grid;
+    grid-template-columns: minmax(96px, 120px) minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #eef3f1;
+}
+
+.motorista-viagem:last-child {
+    border-bottom: 0;
+}
+
+.motorista-viagem-hora {
+    color: #235a55;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.motorista-card-folga {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border-left: 4px solid #3c8175;
+    background: linear-gradient(135deg, #e7f4ef 0%, #f8fbfa 70%);
+}
+
+.motorista-folga-icone {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background: #d7efe7;
+    font-size: 1.25rem;
+}
+
+.motorista-folga-titulo {
+    color: #236344;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.motorista-folga-desc {
+    color: #2f7a63;
+    font-weight: 600;
 }
 
 .motorista-linha {
@@ -136,9 +219,18 @@ body.motorista-page {
         padding: 0.85rem;
     }
 
-    .motorista-turno {
-        grid-template-columns: 1fr;
-        gap: 0.45rem;
+    .motorista-card-cabecalho {
+        grid-template-columns: 1fr auto;
+        gap: 0.4rem 0.75rem;
         padding: 0.9rem;
+    }
+
+    .motorista-card-hora {
+        grid-column: 1 / -1;
+    }
+
+    .motorista-viagem {
+        grid-template-columns: 1fr;
+        gap: 0.3rem;
     }
 }
