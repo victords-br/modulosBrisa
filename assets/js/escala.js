@@ -33,6 +33,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnConfirmarGrade = document.getElementById('btnConfirmarGrade');
     const listaEscalas = document.getElementById('listaEscalas');
     const btnGerarPdfEscala = document.getElementById('btnGerarPdfEscala');
+    const btnLiberarEscala = document.getElementById('btnLiberarEscala');
+    const statusLiberacaoEscala = document.getElementById('statusLiberacaoEscala');
     let escalasCarregadas = [];
     let linhasCarregadas = [];
     let carrosCarregados = [];
@@ -147,14 +149,30 @@ document.addEventListener('DOMContentLoaded', async () => {
             const conflito = isSubstituicao
                 ? 'escala_operacional_id,data_substituicao'
                 : 'escala_operacional_id,data_folga';
+            const selectSubFeriado = form.querySelector('[data-campo-substituto-feriado] select');
+            const destinoFeriado = !isSubstituicao && valores.tipo === 'feriado';
+            const motoristaAlvo = isSubstituicao ? substitutoInformado : (destinoFeriado ? selectSubFeriado?.value : null);
+            if (destinoFeriado && !motoristaAlvo) {
+                alert('Selecione o motorista substituto para a folga de feriado.');
+                return;
+            }
+            if (destinoFeriado) {
+                const { error: erroFeriado } = await window.supabaseClient
+                    .from('folgas_escalas')
+                    .upsert(valores, { onConflict: 'escala_operacional_id,data_folga' });
+                if (erroFeriado) {
+                    alert(`Não foi possível registrar a folga de feriado: ${erroFeriado.message}`);
+                    return;
+                }
+            }
 
-            if (isSubstituicao) {
+            if (motoristaAlvo && motoristaAlvo !== '__BRANCO__') {
                 const conflitosAlocacao = escalasCarregadas.filter(item =>
                     item.data_escala === dateInput.value
                     && item.escala_operacional_id
                     && item.escala_operacional_id !== escalaId
                     && !item.escala_em_branco
-                    && (item.motorista_substituto_id || item.motorista_id) === substitutoInformado
+                    && (item.motorista_substituto_id || item.motorista_id) === motoristaAlvo
                 );
                 if (conflitosAlocacao.length) {
                     const idsOrigem = [...new Set(conflitosAlocacao.map(item => item.escala_operacional_id))];
@@ -172,7 +190,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const { error: erroRealocar } = await window.supabaseClient.rpc('realocar_motorista_escala', {
                         p_escala_destino_id: escalaId,
                         p_data: dateInput.value,
-                        p_motorista_id: substitutoInformado
+                        p_motorista_id: motoristaAlvo
                     });
                     if (erroRealocar) {
                         alert(`Não foi possível realocar o motorista: ${erroRealocar.message}`);
@@ -213,8 +231,42 @@ document.addEventListener('DOMContentLoaded', async () => {
                     .update({ escala_em_branco: false })
                     .eq('escala_operacional_id', escalaId)
                     .eq('data_escala', dateInput.value);
+            } else if (destinoFeriado) {
+                const { error: erroSubFeriado } = await window.supabaseClient
+                    .from('substituicoes_escalas')
+                    .upsert(
+                        {
+                            escala_operacional_id: escalaId,
+                            data_substituicao: dateInput.value,
+                            motorista_substituto_id: motoristaAlvo,
+                            user_id: usuarioLogado.id
+                        },
+                        { onConflict: 'escala_operacional_id,data_substituicao' }
+                    );
+                if (erroSubFeriado) {
+                    await window.supabaseClient
+                        .from('escalas_dias_em_branco')
+                        .upsert(
+                            { escala_operacional_id: escalaId, data_escala: dateInput.value, user_id: usuarioLogado.id },
+                            { onConflict: 'escala_operacional_id,data_escala' }
+                        );
+                    await window.supabaseClient.rpc('aplicar_dia_em_branco', {
+                        p_escala_operacional_id: escalaId,
+                        p_data: dateInput.value
+                    });
+                    alert(`O substituto informado não está disponível em ${formatarData(dateInput.value)} (de folga ou já alocado). O feriado foi registrado e o dia ficará EM BRANCO; ajuste o substituto depois.`);
+                }
             }
             await carregarEscalas();
+        });
+    }
+
+    if (listaEscalas) {
+        listaEscalas.addEventListener('change', event => {
+            const tipo = event.target.closest('select[data-tipo-excecao]');
+            if (!tipo) return;
+            const campo = tipo.closest('form')?.querySelector('[data-campo-substituto-feriado]');
+            if (campo) campo.classList.toggle('d-none', tipo.value !== 'feriado');
         });
     }
 
@@ -815,6 +867,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             codigo: codigoFiltro
         };
 
+        await atualizarStatusLiberacao();
+
         if (!listaEscalas) return;
 
         folgasCarregadas = [];
@@ -975,9 +1029,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             const excecoesEscala = folgasCarregadas.filter(item => item.escala_operacional_id === escala.id);
             const campoFolga = podeAlterar ? `
                 <form class="row g-2 align-items-end mt-2" data-form-folga="${escaparHtml(escala.id)}">
-                    <div class="col-sm-4"><label class="form-label small" for="dataFolga-${escaparHtml(escala.id)}">Exceção de calendário</label><input class="form-control form-control-sm" id="dataFolga-${escaparHtml(escala.id)}" type="date" required></div>
-                    <div class="col-sm-4"><label class="form-label small" for="tipoFolga-${escaparHtml(escala.id)}">Tipo</label><select class="form-select form-select-sm" id="tipoFolga-${escaparHtml(escala.id)}"><option value="folga">Folga adicional</option><option value="trabalho">Trabalhar (substitui folga do ciclo)</option></select></div>
-                    <div class="col-sm-4"><button class="btn btn-sm btn-outline-primary" type="submit">Registrar exceção</button></div>
+                    <div class="col-sm-3"><label class="form-label small" for="dataFolga-${escaparHtml(escala.id)}">Exceção de calendário</label><input class="form-control form-control-sm" id="dataFolga-${escaparHtml(escala.id)}" type="date" required></div>
+                    <div class="col-sm-3"><label class="form-label small" for="tipoFolga-${escaparHtml(escala.id)}">Tipo</label><select class="form-select form-select-sm" id="tipoFolga-${escaparHtml(escala.id)}" data-tipo-excecao><option value="folga">Folga adicional</option><option value="feriado">Folga de feriado</option><option value="trabalho">Trabalhar (substitui folga do ciclo)</option></select></div>
+                    <div class="col-sm-4 d-none" data-campo-substituto-feriado><label class="form-label small" for="substitutoFeriado-${escaparHtml(escala.id)}">Substituto no feriado</label><select class="form-select form-select-sm" id="substitutoFeriado-${escaparHtml(escala.id)}"><option value="">Selecione o motorista...</option>${motoristasCarregados.map(m => `<option value="${escaparHtml(m.id)}">${escaparHtml(m.nome)} (${escaparHtml(m.matricula)})</option>`).join('')}</select></div>
+                    <div class="col-sm-2"><button class="btn btn-sm btn-outline-primary" type="submit">Registrar exceção</button></div>
                 </form>` : '';
             const listaFolgas = diasFolga.length
                 ? diasFolga.map(item => `<span class="badge text-bg-light me-1 mb-1">${escaparHtml(formatarData(item.data))}</span>`).join('')
@@ -1016,10 +1071,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <span class="escala-admin-badges">${diasFolga.length} folga(s) · ${excecoesEscala.length} exceção(ões) · ${substituicoesEscala.length} substituição(ões)</span>
                     </summary>
                     <div class="escala-admin-corpo">
-                        <div class="small text-muted mb-1">Folgas previstas nos próximos 56 dias${regra ? ` · ${escaparHtml(regra.nome)} (${escaparHtml(regra.padrao_ciclo)})` : ' · sem regra automática'}</div>
-                        <div>${listaFolgas}</div>
-                        <div class="small text-muted mt-2 mb-1">Exceções</div><div>${listaExcecoes}</div>${campoFolga}
-                        <div class="small text-muted mt-3 mb-1">Substituições por data</div><div>${listaSubstituicoes}</div>${campoSubstituicao}
+                        <div class="escala-admin-secao">
+                            <div class="escala-admin-secao-titulo">Folgas previstas <span class="escala-admin-secao-nota">${regra ? `${escaparHtml(regra.nome)} (${escaparHtml(regra.padrao_ciclo)})` : 'sem regra automática'} · próximos 56 dias</span></div>
+                            <div class="escala-admin-chips">${listaFolgas}</div>
+                        </div>
+                        <div class="escala-admin-secao">
+                            <div class="escala-admin-secao-titulo">Exceções de calendário</div>
+                            <div class="escala-admin-chips">${listaExcecoes}</div>
+                            ${campoFolga}
+                        </div>
+                        <div class="escala-admin-secao">
+                            <div class="escala-admin-secao-titulo">Substituições por data</div>
+                            <div class="escala-admin-chips">${listaSubstituicoes}</div>
+                            ${campoSubstituicao}
+                        </div>
                     </div>
                 </details>
                 ${renderizarTabelaViagens(viagens, escala.codigo)}
@@ -1507,6 +1572,60 @@ document.addEventListener('DOMContentLoaded', async () => {
                 mensagem += `\n${conflitos.length} não importada(s) por folga/choque de motorista: ${conflitos.join('; ')}.`;
             }
             alert(mensagem);
+        });
+    }
+
+    async function atualizarStatusLiberacao() {
+        if (!btnLiberarEscala || !statusLiberacaoEscala) return;
+        const data = filtroData?.value || '';
+        const definir = (texto, classe, acao, habilitado) => {
+            statusLiberacaoEscala.textContent = texto;
+            statusLiberacaoEscala.className = `badge ${classe}`;
+            btnLiberarEscala.textContent = acao;
+            btnLiberarEscala.disabled = !habilitado;
+        };
+        if (!data) {
+            btnLiberarEscala.dataset.liberada = '0';
+            definir('Selecione uma data', 'text-bg-secondary', 'Liberar escalas', false);
+            return;
+        }
+        const hoje = new Date();
+        const hojeIso = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+        if (data < hojeIso) {
+            btnLiberarEscala.dataset.liberada = '0';
+            definir('Data passada — já visível', 'text-bg-success', 'Liberar escalas', false);
+            return;
+        }
+        btnLiberarEscala.disabled = true;
+        const { data: registro } = await window.supabaseClient
+            .from('escala_liberacoes')
+            .select('data_escala')
+            .eq('data_escala', data)
+            .maybeSingle();
+        const liberada = !!registro;
+        btnLiberarEscala.dataset.liberada = liberada ? '1' : '0';
+        definir(liberada ? 'Liberada para o motorista' : 'Não liberada',
+            liberada ? 'text-bg-success' : 'text-bg-warning',
+            liberada ? 'Revogar liberação' : 'Liberar escalas', true);
+    }
+
+    if (btnLiberarEscala) {
+        btnLiberarEscala.addEventListener('click', async () => {
+            const data = filtroData?.value;
+            if (!data) return;
+            const liberada = btnLiberarEscala.dataset.liberada === '1';
+            const pergunta = liberada
+                ? `Revogar a liberação da escala de ${formatarData(data)}? O motorista deixará de ver este dia.`
+                : `Liberar a escala de ${formatarData(data)} para consulta dos motoristas?`;
+            if (!window.confirm(pergunta)) return;
+            btnLiberarEscala.disabled = true;
+            const { error } = await window.supabaseClient.rpc(liberada ? 'revogar_escala_data' : 'liberar_escala_data', { p_data: data });
+            if (error) {
+                alert(`Não foi possível ${liberada ? 'revogar' : 'liberar'} a escala: ${error.message}`);
+                await atualizarStatusLiberacao();
+                return;
+            }
+            await atualizarStatusLiberacao();
         });
     }
 

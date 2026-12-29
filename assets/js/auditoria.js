@@ -38,7 +38,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             escalas_operacionais: 'Escalas por código',
             regras_folga_escalas: 'Regras de folga',
             folgas_escalas: 'Exceções de folga',
-            substituicoes_escalas: 'Substituições'
+            substituicoes_escalas: 'Substituições',
+            cargos: 'Cargos e salários',
+            funcionarios: 'Funcionários',
+            jornadas: 'Jornadas (ponto)'
         })[entity] || entity;
     }
 
