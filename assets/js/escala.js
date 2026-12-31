@@ -28,6 +28,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const gradeData = document.getElementById('gradeData');
     const gradeLinha = document.getElementById('gradeLinha');
     const gradeCarro = document.getElementById('gradeCarro');
+    const gradeTipoDia = document.getElementById('gradeTipoDia');
     const gradeTipoDiaAviso = document.getElementById('gradeTipoDiaAviso');
     const gradePreview = document.getElementById('gradePreview');
     const btnConfirmarGrade = document.getElementById('btnConfirmarGrade');
@@ -758,10 +759,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             ).join('');
         }
         if (gradeCarro) {
-            gradeCarro.innerHTML = '<option value="">Selecione o carro...</option>' + carrosCarregados.map(carro => {
-                const label = carro.modelo ? `${carro.numero_ordem} - ${carro.modelo}` : carro.numero_ordem;
-                return `<option value="${carro.id}">${escaparHtml(label)}</option>`;
-            }).join('');
+            gradeCarro.innerHTML = '<option value="">Todas as tabelas</option>';
         }
     }
 
@@ -1699,35 +1697,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!gradePreview) return;
         const linhaId = gradeLinha?.value;
         const dataIso = gradeData?.value;
-        const carroId = gradeCarro?.value;
         if (!linhaId || !dataIso) {
             trechosGrade = [];
+            if (gradeCarro) gradeCarro.innerHTML = '<option value="">Todas as tabelas</option>';
             gradePreview.innerHTML = '<p class="text-muted small mb-0">Selecione a linha e a data para carregar os trechos da grade.</p>';
             if (btnConfirmarGrade) btnConfirmarGrade.disabled = true;
             return;
         }
-        const tipoDia = tipoDiaPorData(dataIso);
+        const tipoDia = Number(gradeTipoDia?.value) || tipoDiaPorData(dataIso);
         if (gradeTipoDiaAviso) {
-            gradeTipoDiaAviso.textContent = `Tipo de dia detectado: ${TIPOS_DIA_GRADE[tipoDia]}.`;
+            gradeTipoDiaAviso.textContent = `Tipo de dia selecionado: ${TIPOS_DIA_GRADE[tipoDia]}.`;
         }
         gradePreview.innerHTML = '<p class="text-muted small mb-0">Carregando trechos da grade...</p>';
-        const carroSelecionado = carrosCarregados.find(c => c.id === carroId);
-        const tabelaFiltro = carroSelecionado ? Number(carroSelecionado.numero_ordem) : null;
-        let consulta = window.supabaseClient
+        const { data, error } = await window.supabaseClient
             .from('horarios_operacao')
             .select('id, tabela, ida_volta, horario_saida, horario_chegada, local_saida, local_chegada, distancia_km')
             .eq('linha_id', Number(linhaId))
             .eq('tipo_dia_id', tipoDia)
             .order('tabela')
             .order('horario_saida');
-        if (tabelaFiltro !== null) consulta = consulta.eq('tabela', tabelaFiltro);
-        const { data, error } = await consulta;
         if (error) {
             gradePreview.innerHTML = `<p class="text-danger small mb-0">Não foi possível carregar a grade: ${escaparHtml(error.message)}</p>`;
             if (btnConfirmarGrade) btnConfirmarGrade.disabled = true;
             return;
         }
-        trechosGrade = data || [];
+        const todosTrechos = data || [];
+        if (gradeCarro) {
+            const tabelasDisponiveis = [...new Set(todosTrechos.map(t => Number(t.tabela)))].sort((a, b) => a - b);
+            const selecaoAtual = gradeCarro.value;
+            gradeCarro.innerHTML = '<option value="">Todas as tabelas</option>' + tabelasDisponiveis.map(t => `<option value="${t}">Tabela ${t}</option>`).join('');
+            if (tabelasDisponiveis.includes(Number(selecaoAtual))) gradeCarro.value = selecaoAtual;
+        }
+        const tabelaSelecionada = gradeCarro?.value ? Number(gradeCarro.value) : null;
+        trechosGrade = tabelaSelecionada === null ? todosTrechos : todosTrechos.filter(t => Number(t.tabela) === tabelaSelecionada);
         if (!trechosGrade.length) {
             gradePreview.innerHTML = '<p class="text-muted small mb-0">Nenhum trecho encontrado para essa combinação.</p>';
             if (btnConfirmarGrade) btnConfirmarGrade.disabled = true;
@@ -1738,13 +1740,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (gradeLinha) gradeLinha.addEventListener('change', carregarTrechosGrade);
-    if (gradeData) gradeData.addEventListener('change', carregarTrechosGrade);
+    if (gradeData) gradeData.addEventListener('change', () => {
+        if (gradeTipoDia && gradeData.value) gradeTipoDia.value = String(tipoDiaPorData(gradeData.value));
+        carregarTrechosGrade();
+    });
+    if (gradeTipoDia) gradeTipoDia.addEventListener('change', carregarTrechosGrade);
     if (gradeCarro) gradeCarro.addEventListener('change', carregarTrechosGrade);
 
     const botaoCarregarGrade = document.querySelector('[data-bs-target="#modalCarregarGrade"]');
     if (botaoCarregarGrade) {
         botaoCarregarGrade.addEventListener('click', () => {
             if (gradeData && !gradeData.value && filtroData?.value) gradeData.value = filtroData.value;
+            if (gradeTipoDia && gradeData?.value) gradeTipoDia.value = String(tipoDiaPorData(gradeData.value));
             trechosGrade = [];
             if (gradePreview) gradePreview.innerHTML = '<p class="text-muted small mb-0">Selecione linha e data para carregar os trechos da grade.</p>';
             if (btnConfirmarGrade) btnConfirmarGrade.disabled = true;
@@ -1768,7 +1775,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 alert('A data deve estar dentro da vigência da escala.');
                 return;
             }
-            const carroId = gradeCarro?.value || null;
             const linhaId = Number(gradeLinha?.value);
             const carroPorTabela = new Map(carrosCarregados.map(c => [Number(c.numero_ordem), c.id]));
             btnConfirmarGrade.disabled = true;
@@ -1776,7 +1782,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             let inseridas = 0;
             const conflitos = [];
             for (const trecho of trechosGrade) {
-                const carroDoTrecho = carroId || carroPorTabela.get(Number(trecho.tabela)) || null;
+                const carroDoTrecho = carroPorTabela.get(Number(trecho.tabela)) || null;
                 const payload = {
                     data_escala: dataIso,
                     linha_id: linhaId,
