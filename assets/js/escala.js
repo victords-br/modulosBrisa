@@ -63,6 +63,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 window.excluirEscala(botao.dataset.id);
             } else if (botao?.dataset.acaoEscala === 'editar-operacional') {
                 editarEscalaOperacional(botao.dataset.id);
+            } else if (botao?.dataset.acaoEscala === 'trocar-titular') {
+                abrirTrocarTitular(botao.dataset.id);
             } else if (acaoFolga?.dataset.acaoFolga === 'excluir') {
                 excluirExcecaoFolga(acaoFolga.dataset.id);
             } else if (botao?.dataset.acaoSubstituicao === 'excluir') {
@@ -310,6 +312,60 @@ document.addEventListener('DOMContentLoaded', async () => {
         await carregarEscalas();
     }
 
+    function abrirTrocarTitular(id) {
+        if (!['Administração', 'Operacional', 'TI'].includes(setorUsuario)) {
+            alert('Seu setor não tem permissão para trocar titulares.');
+            return;
+        }
+        const escala = escalasOperacionaisCarregadas.find(item => item.id === id);
+        if (!escala) return;
+        document.getElementById('trocarTitularOrigemId').value = escala.id;
+        document.getElementById('trocarTitularOrigemCodigo').textContent = escala.codigo;
+        const select = document.getElementById('trocarTitularDestinoId');
+        select.innerHTML = '<option value="">Selecione a escala...</option>' + escalasOperacionaisCarregadas
+            .filter(item => item.id !== escala.id)
+            .map(item => {
+                const nome = motoristasCarregados.find(m => m.id === item.motorista_titular_id)?.nome || 'sem titular';
+                return `<option value="${escaparHtml(item.id)}">${escaparHtml(item.codigo)} — ${escaparHtml(nome)}</option>`;
+            }).join('');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalTrocarTitular')).show();
+    }
+
+    document.getElementById('formTrocarTitular')?.addEventListener('submit', async event => {
+        event.preventDefault();
+        const origemId = document.getElementById('trocarTitularOrigemId').value;
+        const destinoId = document.getElementById('trocarTitularDestinoId').value;
+        if (!origemId || !destinoId) {
+            alert('Selecione a escala para trocar os titulares.');
+            return;
+        }
+        const origem = escalasOperacionaisCarregadas.find(item => item.id === origemId);
+        const destino = escalasOperacionaisCarregadas.find(item => item.id === destinoId);
+        const nomeOrigem = motoristasCarregados.find(m => m.id === origem?.motorista_titular_id)?.nome || 'sem titular';
+        const nomeDestino = motoristasCarregados.find(m => m.id === destino?.motorista_titular_id)?.nome || 'sem titular';
+        const confirmar = window.confirm(
+            `Trocar os titulares entre ${origem?.codigo} (${nomeOrigem}) e ${destino?.codigo} (${nomeDestino})?\n\n` +
+            'As viagens de hoje em diante serão reatribuídas ao novo titular de cada escala. O histórico anterior é preservado.'
+        );
+        if (!confirmar) return;
+        const submit = document.querySelector('#formTrocarTitular button[type="submit"]');
+        submit.disabled = true;
+        try {
+            const { error } = await window.supabaseClient.rpc('trocar_titulares_escalas', {
+                p_escala_a: origemId,
+                p_escala_b: destinoId
+            });
+            if (error) throw error;
+            bootstrap.Modal.getInstance(document.getElementById('modalTrocarTitular'))?.hide();
+            await carregarEscalasOperacionais();
+            await carregarEscalas();
+        } catch (error) {
+            alert(`Não foi possível trocar os titulares: ${error.message}`);
+        } finally {
+            submit.disabled = false;
+        }
+    });
+
     function resetarFormularioEscalaOperacional() {
         formEscalaOperacional.reset();
         document.querySelectorAll('#motoristaSubstitutoFixoEscala option').forEach(option => {
@@ -373,7 +429,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const id = document.getElementById('escalaOperacionalIdEdicao').value;
             const payload = {
                 codigo,
-                motorista_titular_id: document.getElementById('motoristaTitularEscala').value,
+                motorista_titular_id: document.getElementById('motoristaTitularEscala').value || null,
                 motorista_substituto_fixo_id: document.getElementById('motoristaSubstitutoFixoEscala').value || null,
                 regra_folga_id: document.getElementById('regraFolgaEscala').value || null,
                 inicio_vigencia: inicio,
@@ -1237,6 +1293,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </div></div>
                     <div class="d-flex align-items-center gap-2"><span class="escala-contagem">${viagens.length} ${viagens.length === 1 ? 'viagem' : 'viagens'}</span>
                         ${podeAlterar ? `<button class="btn btn-sm btn-outline-primary" type="button" data-acao-escala="editar-operacional" data-id="${escaparHtml(escala.id)}">Editar escala</button>` : ''}
+                        ${podeAlterar ? `<button class="btn btn-sm btn-outline-secondary" type="button" data-acao-escala="trocar-titular" data-id="${escaparHtml(escala.id)}">Trocar titular</button>` : ''}
                     </div>
                 </header>
                 <details class="escala-admin">

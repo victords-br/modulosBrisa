@@ -127,7 +127,7 @@
                         <p class="small text-muted">A escala identifica o motorista titular e reúne viagens de qualquer linha. O mesmo titular não pode ter códigos com vigências sobrepostas. O código segue o formato 0022.01 ou 0022.01A.</p>
                         <div class="row g-3">
                             <div class="col-md-4"><label class="form-label fw-semibold" for="codigoEscalaOperacional">Código</label><input class="form-control" id="codigoEscalaOperacional" type="text" maxlength="10" placeholder="0022.01" pattern="[0-9]{4}\.[0-9]{2}[A-Z]?" required></div>
-                            <div class="col-md-8"><label class="form-label fw-semibold" for="motoristaTitularEscala">Motorista titular</label><select class="form-select" id="motoristaTitularEscala" required><option value="">Selecione o motorista...</option></select></div>
+                            <div class="col-md-8"><label class="form-label fw-semibold" for="motoristaTitularEscala">Motorista titular <span class="text-muted fw-normal">(opcional)</span></label><select class="form-select" id="motoristaTitularEscala"><option value="">Sem titular (escala em branco)</option></select><div class="form-text">Sem titular, a escala é apenas um código reservado e não aceita viagens até que um titular seja definido.</div></div>
                             <div class="col-md-6"><label class="form-label fw-semibold" for="motoristaSubstitutoFixoEscala">Substituto fixo nos dias de folga <span class="text-muted fw-normal">(opcional)</span></label><select class="form-select" id="motoristaSubstitutoFixoEscala"><option value="">Sem substituto fixo</option></select><div class="form-text">Use só quando a escala NÃO tiver revezamento. Se houver escala substituta no dia, o revezamento tem prioridade e este campo é ignorado.</div></div>
                             <div class="col-md-6" id="campoRegraFolgaEscala"><label class="form-label fw-semibold" for="regraFolgaEscala">Regra de folga</label><select class="form-select" id="regraFolgaEscala"><option value="">Sem regra automática</option></select></div>
                             <div class="col-md-3"><label class="form-label fw-semibold" for="inicioVigenciaEscala">Início da vigência</label><input class="form-control" id="inicioVigenciaEscala" type="date" required></div>
@@ -159,6 +159,25 @@
                         </div>
                     </div>
                     <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary-custom" type="submit">Salvar escala</button></div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modalTrocarTitular" tabindex="-1" aria-labelledby="tituloModalTrocarTitular" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="formTrocarTitular">
+                    <input id="trocarTitularOrigemId" type="hidden">
+                    <div class="modal-header text-white bg-dark">
+                        <h5 class="modal-title" id="tituloModalTrocarTitular">Trocar titulares</h5>
+                        <button class="btn-close btn-close-white" type="button" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted">A escala <strong id="trocarTitularOrigemCodigo">-</strong> vai trocar de titular com a escala escolhida abaixo. As viagens de hoje em diante passam a seguir o novo titular de cada código; o histórico anterior é preservado.</p>
+                        <label class="form-label fw-semibold" for="trocarTitularDestinoId">Trocar com a escala</label>
+                        <select class="form-select" id="trocarTitularDestinoId" required><option value="">Selecione a escala...</option></select>
+                    </div>
+                    <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary-custom" type="submit">Trocar titulares</button></div>
                 </form>
             </div>
         </div>
@@ -216,7 +235,7 @@
     </div>
     <script src="assets/js/supabaseClient.js"></script>
     <script src="assets/js/accessControl.js"></script>
-    <script src="assets/js/escala.js"></script>
+    <script src="assets/js/escala.js?v=20270101"></script>
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
 </body>
 
