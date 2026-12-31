@@ -76,6 +76,15 @@ BEGIN
     ORDER BY data_inicio DESC
     LIMIT 1;
 
+    IF NOT FOUND THEN
+        SELECT grupo, dia_fixo, equipe, data_ancora
+        INTO v_grupo, v_dia, v_equipe, v_ancora
+        FROM public.escala_folga_config
+        WHERE escala_operacional_id = p_escala_id
+        ORDER BY data_inicio ASC
+        LIMIT 1;
+    END IF;
+
     IF NOT FOUND OR p_data IS NULL THEN RETURN NULL; END IF;
 
     v_dow := EXTRACT(DOW FROM p_data)::int;

@@ -343,7 +343,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         bootstrap.Modal.getOrCreateInstance(modalEscalaOperacional).show();
     }
 
-    document.getElementById('grupoFolgaEscala')?.addEventListener('change', alternarCamposGrupoFolga);
+    document.getElementById('grupoFolgaEscala')?.addEventListener('change', () => {
+        const grupoEl = document.getElementById('grupoFolgaEscala');
+        const vigenciaEl = document.getElementById('vigenciaGrupoEscala');
+        if (grupoEl?.value && vigenciaEl && !vigenciaEl.value) {
+            vigenciaEl.value = document.getElementById('inicioVigenciaEscala').value || '';
+        }
+        alternarCamposGrupoFolga();
+    });
 
     if (formEscalaOperacional) {
         formEscalaOperacional.addEventListener('submit', async event => {
@@ -421,25 +428,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function salvarGrupoFolga(escalaId) {
         const grupo = document.getElementById('grupoFolgaEscala').value;
-        if (!grupo) {
-            const { error } = await window.supabaseClient.from('escala_folga_config').delete().eq('escala_operacional_id', escalaId);
-            if (error) throw error;
-            return;
+        const dataInicio = document.getElementById('vigenciaGrupoEscala').value;
+        if (grupo && !dataInicio) {
+            throw new Error('Preencha o campo "Vigência do grupo" (a data a partir de quando o rodízio de folga vale).');
         }
+        const { error: erroLimpeza } = await window.supabaseClient
+            .from('escala_folga_config')
+            .delete()
+            .eq('escala_operacional_id', escalaId);
+        if (erroLimpeza) throw erroLimpeza;
+        if (!grupo) return;
         const payload = {
             escala_operacional_id: escalaId,
             grupo,
             dia_fixo: document.getElementById('diaFixoFolgaEscala').value || null,
             equipe: document.getElementById('equipeFolgaEscala').value || null,
             data_ancora: document.getElementById('ancoraFolgaEscala').value || null,
-            data_inicio: document.getElementById('vigenciaGrupoEscala').value,
-            data_fim: document.getElementById('fimVigenciaEscala').value || null,
+            data_inicio: dataInicio,
+            data_fim: null,
             user_id: usuarioLogado.id
         };
-        if (!payload.data_inicio) throw new Error('Informe a vigência do grupo de folga 5x2.');
-        const { error } = await window.supabaseClient
-            .from('escala_folga_config')
-            .upsert(payload, { onConflict: 'escala_operacional_id,data_inicio' });
+        const { error } = await window.supabaseClient.from('escala_folga_config').insert(payload);
         if (error) throw error;
     }
 
