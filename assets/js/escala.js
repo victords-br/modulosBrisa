@@ -42,7 +42,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     let motoristasCarregados = [];
     let escalasOperacionaisCarregadas = [];
     let regrasFolgaCarregadas = [];
+    let folgaConfigCarregadas = [];
     let folgasCarregadas = [];
+    let folgasPeriodoPorEscala = new Map();
+    let folgasPeriodoServidorOk = false;
+    const ROTULO_GRUPO_FOLGA = { revezamento: 'Revezamento 3x3', dom_dia: 'Domingo + dia fixo', sab_dom: 'Sábado + domingo', sab_dia: 'Sábado + dia fixo' };
     let folgasDiaCarregadas = [];
     let erroFolgasDia = null;
     let substituicoesCarregadas = [];
@@ -115,7 +119,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 await carregarEscalas();
                 return;
             }
-            if (isSubstituicao && escalaEstaEmFolga(escalaId, dateInput.value)) {
+            if (isSubstituicao && (await escalaEstaEmFolga(escalaId, dateInput.value))) {
                 if (substitutoInformado !== escala.motorista_substituto_fixo_id) {
                     const fixo = escala.motorista_substituto_fixo_id
                         ? motoristasCarregados.find(item => item.id === escala.motorista_substituto_fixo_id)
@@ -313,6 +317,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('escalaOperacionalIdEdicao').value = '';
         document.getElementById('tituloModalEscalaOperacional').textContent = 'Nova escala operacional';
         formEscalaOperacional.querySelector('button[type="submit"]').textContent = 'Salvar escala';
+        alternarCamposGrupoFolga();
     }
 
     function editarEscalaOperacional(id) {
@@ -328,6 +333,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('motoristaSubstitutoFixoEscala').value = escala.motorista_substituto_fixo_id || '';
         document.getElementById('motoristaTitularEscala').dispatchEvent(new Event('change'));
         document.getElementById('regraFolgaEscala').value = escala.regra_folga_id || '';
+        preencherCamposGrupoFolga(escala.id);
         document.getElementById('inicioVigenciaEscala').value = escala.inicio_vigencia;
         document.getElementById('fimVigenciaEscala').value = escala.fim_vigencia || '';
         document.getElementById('localBaseEscala').value = escala.local_base || '';
@@ -336,6 +342,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         formEscalaOperacional.querySelector('button[type="submit"]').textContent = 'Atualizar escala';
         bootstrap.Modal.getOrCreateInstance(modalEscalaOperacional).show();
     }
+
+    document.getElementById('grupoFolgaEscala')?.addEventListener('change', alternarCamposGrupoFolga);
 
     if (formEscalaOperacional) {
         formEscalaOperacional.addEventListener('submit', async event => {
@@ -367,10 +375,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             submit.disabled = true;
             try {
                 const request = id
-                    ? window.supabaseClient.from('escalas_operacionais').update(payload).eq('id', id)
-                    : window.supabaseClient.from('escalas_operacionais').insert({ ...payload, user_id: usuarioLogado.id });
-                const { error } = await request;
+                    ? window.supabaseClient.from('escalas_operacionais').update(payload).eq('id', id).select('id').single()
+                    : window.supabaseClient.from('escalas_operacionais').insert({ ...payload, user_id: usuarioLogado.id }).select('id').single();
+                const { data: escalaSalva, error } = await request;
                 if (error) throw error;
+                await salvarGrupoFolga(escalaSalva.id);
                 bootstrap.Modal.getInstance(modalEscalaOperacional)?.hide();
                 resetarFormularioEscalaOperacional();
                 await carregarEscalasOperacionais();
@@ -381,6 +390,57 @@ document.addEventListener('DOMContentLoaded', async () => {
                 submit.disabled = false;
             }
         });
+    }
+
+    function alternarCamposGrupoFolga() {
+        const grupo = document.getElementById('grupoFolgaEscala')?.value || '';
+        const visivel = {
+            dia_fixo: ['revezamento', 'dom_dia', 'sab_dia'].includes(grupo),
+            equipe: grupo === 'revezamento',
+            ancora: grupo === 'revezamento',
+            vigencia: Boolean(grupo)
+        };
+        document.querySelectorAll('#formEscalaOperacional [data-grupo-campo]').forEach(campo => {
+            campo.classList.toggle('d-none', !visivel[campo.dataset.grupoCampo]);
+        });
+        const campoRegraAntiga = document.getElementById('campoRegraFolgaEscala');
+        if (campoRegraAntiga) campoRegraAntiga.classList.toggle('d-none', Boolean(grupo));
+    }
+
+    function preencherCamposGrupoFolga(escalaId) {
+        const config = [...folgaConfigCarregadas]
+            .filter(item => item.escala_operacional_id === escalaId)
+            .sort((a, b) => (a.data_inicio < b.data_inicio ? 1 : -1))[0];
+        document.getElementById('grupoFolgaEscala').value = config?.grupo || '';
+        document.getElementById('diaFixoFolgaEscala').value = config?.dia_fixo ?? '';
+        document.getElementById('equipeFolgaEscala').value = config?.equipe || '';
+        document.getElementById('ancoraFolgaEscala').value = config?.data_ancora || '';
+        document.getElementById('vigenciaGrupoEscala').value = config?.data_inicio || '';
+        alternarCamposGrupoFolga();
+    }
+
+    async function salvarGrupoFolga(escalaId) {
+        const grupo = document.getElementById('grupoFolgaEscala').value;
+        if (!grupo) {
+            const { error } = await window.supabaseClient.from('escala_folga_config').delete().eq('escala_operacional_id', escalaId);
+            if (error) throw error;
+            return;
+        }
+        const payload = {
+            escala_operacional_id: escalaId,
+            grupo,
+            dia_fixo: document.getElementById('diaFixoFolgaEscala').value || null,
+            equipe: document.getElementById('equipeFolgaEscala').value || null,
+            data_ancora: document.getElementById('ancoraFolgaEscala').value || null,
+            data_inicio: document.getElementById('vigenciaGrupoEscala').value,
+            data_fim: document.getElementById('fimVigenciaEscala').value || null,
+            user_id: usuarioLogado.id
+        };
+        if (!payload.data_inicio) throw new Error('Informe a vigência do grupo de folga 5x2.');
+        const { error } = await window.supabaseClient
+            .from('escala_folga_config')
+            .upsert(payload, { onConflict: 'escala_operacional_id,data_inicio' });
+        if (error) throw error;
     }
 
     async function excluirExcecaoFolga(id) {
@@ -420,6 +480,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await carregarCarros();
         await carregarMotoristas();
         await carregarRegrasFolga();
+        await carregarFolgaConfig();
         await carregarEscalasOperacionais();
         await carregarEscalas();
     }
@@ -533,6 +594,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         ).join('');
     }
 
+    async function carregarFolgaConfig() {
+        const { data, error } = await window.supabaseClient
+            .from('escala_folga_config')
+            .select('id, escala_operacional_id, grupo, dia_fixo, equipe, data_ancora, data_inicio, data_fim')
+            .order('data_inicio');
+        if (error) {
+            console.error('Erro ao carregar configuracao de folga 5x2:', error);
+            return;
+        }
+        folgaConfigCarregadas = data || [];
+    }
+
     async function carregarEscalasOperacionais() {
         const { data, error } = await window.supabaseClient
             .from('escalas_operacionais')
@@ -576,16 +649,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         return isNaN(data.getTime()) ? dataIso : data.toLocaleDateString('pt-BR');
     }
 
-    function escalaEstaEmFolga(escalaId, dataIso) {
+    async function escalaEstaEmFolga(escalaId, dataIso) {
         const escala = escalasOperacionaisCarregadas.find(item => item.id === escalaId);
         if (!escala || !dataIso || dataIso < escala.inicio_vigencia || (escala.fim_vigencia && dataIso > escala.fim_vigencia)) {
             return false;
         }
 
+        try {
+            const { data: ehFolga, error } = await window.supabaseClient.rpc('escala_dia_eh_folga', {
+                p_escala_operacional_id: escalaId,
+                p_data: dataIso
+            });
+            if (!error) return Boolean(ehFolga);
+        } catch (erroRpc) {
+            console.warn('Consulta de folga via RPC falhou; usando cálculo local.', erroRpc);
+        }
+
         const excecao = folgasCarregadas.find(item =>
             item.escala_operacional_id === escalaId && item.data_folga === dataIso
         );
-        if (excecao) return excecao.tipo === 'folga';
+        if (excecao) return ['folga', 'feriado'].includes(excecao.tipo);
 
         const regra = regrasFolgaCarregadas.find(item => item.id === escala.regra_folga_id);
         if (!regra?.padrao_ciclo) return false;
@@ -596,13 +679,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         return regra.padrao_ciclo[diasDesdeInicio % regra.padrao_ciclo.length] === 'F';
     }
 
-    function atualizarAvisoFolga() {
+    async function atualizarAvisoFolga() {
         const aviso = document.getElementById('avisoFolgaEscala');
         if (!aviso) return;
         const escalaId = document.getElementById('escalaOperacionalId')?.value;
         const data = document.getElementById('escalaData')?.value;
         const escala = escalasOperacionaisCarregadas.find(item => item.id === escalaId);
-        if (!escalaId || !data || !escalaEstaEmFolga(escalaId, data)) {
+        if (!escalaId || !data || !(await escalaEstaEmFolga(escalaId, data))) {
             aviso.textContent = '';
             aviso.className = 'form-text';
             return;
@@ -886,6 +969,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             folgasCarregadas = resultadoFolgas.data || [];
         }
 
+        const hojeFolga = new Date();
+        const inicioFolga = new Date(Date.UTC(hojeFolga.getFullYear(), hojeFolga.getMonth(), hojeFolga.getDate()));
+        const fimFolga = new Date(inicioFolga.getTime() + 55 * 86400000);
+        const { data: folgasPeriodo, error: erroFolgasPeriodo } = await window.supabaseClient.rpc('escalas_folgas_periodo', {
+            p_inicio: inicioFolga.toISOString().slice(0, 10),
+            p_fim: fimFolga.toISOString().slice(0, 10)
+        });
+        folgasPeriodoPorEscala = new Map();
+        folgasPeriodoServidorOk = !erroFolgasPeriodo;
+        if (folgasPeriodoServidorOk) {
+            (folgasPeriodo || []).forEach(item => {
+                if (!folgasPeriodoPorEscala.has(item.escala_operacional_id)) folgasPeriodoPorEscala.set(item.escala_operacional_id, []);
+                folgasPeriodoPorEscala.get(item.escala_operacional_id).push(item.data_folga);
+            });
+        }
+
         folgasDiaCarregadas = [];
         erroFolgasDia = null;
         if (filtroData?.value) {
@@ -902,6 +1001,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const podeAlterar = ['Administração', 'Operacional', 'TI'].includes(setorUsuario);
         const regraPorId = new Map(regrasFolgaCarregadas.map(regra => [regra.id, regra]));
+        const folgaConfigPorEscala = new Map();
+        folgaConfigCarregadas.forEach(cfg => {
+            const atual = folgaConfigPorEscala.get(cfg.escala_operacional_id);
+            if (!atual || cfg.data_inicio > atual.data_inicio) folgaConfigPorEscala.set(cfg.escala_operacional_id, cfg);
+        });
         const folgasPorEscala = new Map();
         folgasCarregadas.forEach(folga => {
             if (!folgasPorEscala.has(folga.escala_operacional_id)) folgasPorEscala.set(folga.escala_operacional_id, new Map());
@@ -909,9 +1013,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         function gerarDatasFolga(escala) {
+            const excecoes = folgasPorEscala.get(escala.id) || new Map();
+            if (folgasPeriodoServidorOk) {
+                return (folgasPeriodoPorEscala.get(escala.id) || [])
+                    .map(dataIso => ({ data: dataIso, excecao: excecoes.get(dataIso) }));
+            }
             const regra = regraPorId.get(escala.regra_folga_id);
             if (!regra) return [];
-            const excecoes = folgasPorEscala.get(escala.id) || new Map();
             const hoje = new Date();
             const inicio = new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()));
             const ancora = new Date(`${escala.inicio_vigencia}T00:00:00Z`);
@@ -1072,7 +1180,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     </summary>
                     <div class="escala-admin-corpo">
                         <div class="escala-admin-secao">
-                            <div class="escala-admin-secao-titulo">Folgas previstas <span class="escala-admin-secao-nota">${regra ? `${escaparHtml(regra.nome)} (${escaparHtml(regra.padrao_ciclo)})` : 'sem regra automática'} · próximos 56 dias</span></div>
+                            <div class="escala-admin-secao-titulo">Folgas previstas <span class="escala-admin-secao-nota">${(() => { const cfg = folgaConfigPorEscala.get(escala.id); if (cfg) return `${escaparHtml(ROTULO_GRUPO_FOLGA[cfg.grupo] || 'Folga 5x2')} · 5x2`; return regra ? `${escaparHtml(regra.nome)} (${escaparHtml(regra.padrao_ciclo)})` : 'sem regra automática'; })()} · próximos 56 dias</span></div>
                             <div class="escala-admin-chips">${listaFolgas}</div>
                         </div>
                         <div class="escala-admin-secao">
@@ -1418,8 +1526,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 await carregarEscalas();
                 let mensagem = `${inseridas} escala(s) replicada(s). ${ignoradas} duplicata(s) ignorada(s).`;
                 if (conflitos.length) {
-                    const detalhes = conflitos.map(item => `linha ${item.linha} às ${String(item.hora).substring(0, 5)}`).join('; ');
-                    mensagem += `\n${conflitos.length} não replicada(s) por folga/choque de motorista: ${detalhes}.`;
+                    const porMotivo = {};
+                    conflitos.forEach(item => {
+                        const m = item.motivo || 'motivo nao informado';
+                        porMotivo[m] = (porMotivo[m] || 0) + 1;
+                    });
+                    const resumo = Object.entries(porMotivo).map(([m, q]) => `${q}x: ${m}`).join('\n');
+                    mensagem += `\n${conflitos.length} não replicada(s):\n${resumo}`;
                 }
                 alert(mensagem);
                 formReplicarEscala.reset();

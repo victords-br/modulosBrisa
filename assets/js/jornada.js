@@ -174,6 +174,59 @@ document.addEventListener('DOMContentLoaded', async () => {
         return (cargo && d > 0) ? Number(cargo.salario) / d : 0;
     }
 
+    function valorHoraJornada(j) {
+        if (!j) return 0;
+        const snap = Number(j.valor_hora_aplicado);
+        if (snap > 0) return snap;
+        return valorHoraCargo(j.funcionarios && j.funcionarios.cargos, j.data_jornada);
+    }
+
+    function dataMenosUmDia(iso) {
+        const [a, m, d] = String(iso).split('-').map(Number);
+        const dt = new Date(a, m - 1, d - 1);
+        return `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function divisorCargoAtual(cargo) {
+        const hojeIso = dataParaInput(hoje);
+        const base = Number(cargo && cargo.divisor) || 0;
+        const atual = divisorCargoEmData(cargo, hojeIso) || base;
+        let anterior = null, anteriorFim = null;
+        if (cargo && cargo.id) {
+            const lista = divisorVigencias
+                .filter(v => v.cargo_id === cargo.id && v.data_inicio <= hojeIso)
+                .sort((x, y) => String(y.data_inicio).localeCompare(String(x.data_inicio)));
+            if (lista.length >= 1 && atual !== base) {
+                anterior = base;
+                anteriorFim = dataMenosUmDia(lista[0].data_inicio);
+            }
+        }
+        return { atual, anterior, anteriorFim };
+    }
+
+    function vigenciaInicioAtual(cargo) {
+        const hojeIso = dataParaInput(hoje);
+        const lista = divisorVigencias
+            .filter(v => cargo && v.cargo_id === cargo.id && v.data_inicio <= hojeIso)
+            .sort((x, y) => String(y.data_inicio).localeCompare(String(x.data_inicio)));
+        return lista.length ? lista[0].data_inicio : hojeIso;
+    }
+
+    function renderVigenciasCargo(cargo) {
+        const el = document.getElementById('cargoVigencias');
+        if (!el) return;
+        if (!cargo) { el.innerHTML = ''; return; }
+        const lista = divisorVigencias
+            .filter(v => v.cargo_id === cargo.id)
+            .sort((a, b) => String(b.data_inicio).localeCompare(String(a.data_inicio)));
+        if (!lista.length) {
+            el.innerHTML = `<div class="small text-muted">Histórico de vigências: nenhum registro. O divisor base do cargo (${cargo.divisor}) é usado até a primeira vigência.</div>`;
+            return;
+        }
+        const itens = lista.map(v => `<li><strong>${formatarDataBr(v.data_inicio)}</strong> → divisor ${v.divisor}</li>`).join('');
+        el.innerHTML = `<div class="small text-muted mb-1">Histórico de vigências (mais recente primeiro):</div><ul class="small mb-0 ps-3">${itens}</ul>`;
+    }
+
     async function carregarBasicos() {
         const [resFunc, resLinhas, resCarros, resFreq] = await Promise.all([
             window.supabaseClient.from('funcionarios').select('id, nome, matricula').eq('ativo', true).order('nome'),
@@ -353,7 +406,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         while (true) {
             let query = window.supabaseClient
                 .from('jornadas')
-                .select('id, funcionario_id, linha_id, data_jornada, frequencia_codigo, carro_inicial_id, local_inicial, hora_inicial, carro_final_id, local_final, hora_final, intervalo_inicio, intervalo_fim, minutos_trabalhados, minutos_extras, minutos_noturnos, observacao, feriado, limite_extra_min, funcionarios(nome, matricula, setores(nome), cargos(id, salario, divisor)), linhas(nome)')
+                .select('id, funcionario_id, linha_id, data_jornada, frequencia_codigo, carro_inicial_id, local_inicial, hora_inicial, carro_final_id, local_final, hora_final, intervalo_inicio, intervalo_fim, minutos_trabalhados, minutos_extras, minutos_noturnos, observacao, feriado, limite_extra_min, divisor_aplicado, valor_hora_aplicado, salario_aplicado, funcionarios(nome, matricula, setores(nome), cargos(id, salario, divisor)), linhas(nome)')
                 .gte('data_jornada', elDataInicio.value)
                 .lte('data_jornada', elDataFim.value)
                 .order('data_jornada', { ascending: false })
@@ -383,8 +436,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <td class="text-end">${minutosParaHora(j.minutos_trabalhados)}</td>
                 <td class="text-end">${minutosParaHora(j.minutos_extras)}</td>
                 <td class="text-end">${minutosParaHora(j.minutos_noturnos)}</td>
-                <td class="text-end">${(j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? fmtMoeda.format(vhJornada(j) * fatorExtraJornada(j)) : '—'}</td>
-                <td class="text-end">${(j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? fmtMoeda.format((Number(j.minutos_extras) || 0) / 60 * vhJornada(j) * fatorExtraJornada(j)) : '—'}</td>
+                <td class="text-end">${vhJornada(j) > 0 ? fmtMoeda.format(vhJornada(j) * fatorExtraJornada(j)) : '—'}${Number(j.valor_hora_aplicado) > 0 ? ` <span class="text-muted" title="Valor congelado no lançamento (divisor ${j.divisor_aplicado || '—'})" aria-label="Valor congelado">&#128274;</span>` : ''}</td>
+                <td class="text-end">${vhJornada(j) > 0 ? fmtMoeda.format((Number(j.minutos_extras) || 0) / 60 * vhJornada(j) * fatorExtraJornada(j)) : '—'}</td>
                 <td class="text-end">
                     <button class="btn btn-outline-primary btn-sm" type="button" data-editar="${j.id}">Editar</button>
                     <button class="btn btn-outline-danger btn-sm" type="button" data-excluir="${j.id}">Excluir</button>
@@ -471,11 +524,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             minutosParaHora(j.minutos_extras),
             minutosParaHora(Math.abs(Number(minutosNegativosJornada(j)) || 0)),
             minutosParaHora(j.minutos_noturnos),
-            (j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? vhJornada(j).toFixed(2).replace('.', ',') : '',
-            (j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? (vhJornada(j) * fatorExtraJornada(j)).toFixed(2).replace('.', ',') : '',
-            (j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? ((Number(j.minutos_extras) || 0) / 60 * vhJornada(j) * fatorExtraJornada(j)).toFixed(2).replace('.', ',') : '',
+            vhJornada(j) > 0 ? vhJornada(j).toFixed(2).replace('.', ',') : '',
+            vhJornada(j) > 0 ? (vhJornada(j) * fatorExtraJornada(j)).toFixed(2).replace('.', ',') : '',
+            vhJornada(j) > 0 ? ((Number(j.minutos_extras) || 0) / 60 * vhJornada(j) * fatorExtraJornada(j)).toFixed(2).replace('.', ',') : '',
             aplicaRegraFeriado(j.data_jornada) ? 'Sim' : 'Nao',
-            (aplicaRegraFeriado(j.data_jornada) && Number(j.minutos_trabalhados) > 0 && j.funcionarios && j.funcionarios.cargos && Number(j.funcionarios.cargos.divisor) > 0) ? ((Number(j.limite_extra_min) || limiteJornadaPorData(j.data_jornada)) / 60 * vhJornada(j)).toFixed(2).replace('.', ',') : '',
+            (aplicaRegraFeriado(j.data_jornada) && Number(j.minutos_trabalhados) > 0 && vhJornada(j) > 0) ? ((Number(j.limite_extra_min) || limiteJornadaPorData(j.data_jornada)) / 60 * vhJornada(j)).toFixed(2).replace('.', ',') : '',
             j.observacao || ''
         ]);
         const csv = [cabecalho, ...linhasCsv].map(l =>
@@ -503,6 +556,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     matricula: j.funcionarios ? j.funcionarios.matricula : '',
                     setor: (j.funcionarios && j.funcionarios.setores) ? j.funcionarios.setores.nome : '',
                     cargo: (j.funcionarios && j.funcionarios.cargos) ? j.funcionarios.cargos : null,
+                    vhRef: 0,
+                    salarioRef: 0,
+                    dataRef: '',
                     minutosTrabalhados: 0,
                     minutosExtrasPos: 0,
                     minutosExtrasNeg: 0,
@@ -523,7 +579,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             const f = porFuncionario.get(chave);
             const dow = new Date(`${j.data_jornada}T00:00:00`).getDay();
-            const vh = valorHoraCargo(f.cargo, j.data_jornada);
+            const vh = valorHoraJornada(j);
+            if (!f.dataRef || j.data_jornada > f.dataRef) { f.dataRef = j.data_jornada; f.vhRef = vh; f.salarioRef = Number(j.salario_aplicado) || (f.cargo ? Number(f.cargo.salario) : 0); }
             f.minutosTrabalhados += Number(j.minutos_trabalhados) || 0;
             f.minutosNoturnos += Number(j.minutos_noturnos) || 0;
             f.valorNoturno += (Number(j.minutos_noturnos) || 0) / 60 * vh * 0.2;
@@ -557,8 +614,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const linhas = [...porFuncionario.values()]
             .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''))
             .map(f => {
-                const vh = valorHoraCargo(f.cargo, elDataFim.value);
-                const salario = f.cargo ? Number(f.cargo.salario) : 0;
+                const vh = f.vhRef || 0;
+                const salario = Number(f.salarioRef) || 0;
                 const saldoMinutos = f.minutosExtrasPos + f.minutosExtrasFeriado - f.minutosExtrasNeg;
                 const valorHoraExtraNormal = Math.max(0, f.valorExtrasPos - f.valorExtrasNeg);
                 const valorFeriado = f.valorFeriadoBase + f.valorExtrasFeriado;
@@ -583,7 +640,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         const titulo = `Resumo de Ponto por Motorista - Periodo: ${formatarDataBr(elDataInicio.value)} a ${formatarDataBr(elDataFim.value)}`;
         const csv = [titulo, ...[cabecalho, ...linhas].map(l =>
-            l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))].join('\n');
+            l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')), notaRodapeRegime()].join('\n');
         const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -599,6 +656,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         return `${d}/${m}/${a}`;
     };
 
+    function notaRodapeRegime() {
+        const ini = elDataInicio.value;
+        const fim = elDataFim.value;
+        const cruza = ini && fim && ini < dataCorteRegime && fim >= dataCorteRegime;
+        if (cruza) {
+            return `Nota: valores congelados na data de cada lancamento (nao sao recalculados por reajustes futuros). Regime antigo ate ${dataMenosUmDia(dataCorteRegime)}: jornada diaria ${minutosParaHora(minutosJornadaPadrao)}. Regime atual a partir de ${formatarDataBr(dataCorteRegime)}: jornada diaria ${minutosParaHora(minutosJornadaNova)} (divisor por vigencia).`;
+        }
+        return `Nota: valores congelados na data de cada lancamento (nao sao recalculados por reajustes futuros). Regime aplicado no periodo: jornada diaria ${minutosParaHora(limiteJornadaPorData(fim))}.`;
+    }
+
     function exportarFolha() {
         if (!jornadas.length) {
             mostrarAviso('Nenhuma jornada para gerar a folha. Aplique o filtro e clique em Filtrar.');
@@ -611,6 +678,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 porFuncionario.set(chave, {
                     nome: j.funcionarios ? j.funcionarios.nome : '—',
                     cargo: (j.funcionarios && j.funcionarios.cargos) ? j.funcionarios.cargos : null,
+                    vhRef: 0,
+                    dataRef: '',
                     minutosTrabalhados: 0,
                     minutosExtrasPos: 0,
                     minutosExtrasNeg: 0,
@@ -627,7 +696,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
             }
             const f = porFuncionario.get(chave);
-            const vh = valorHoraCargo(f.cargo, j.data_jornada);
+            const vh = valorHoraJornada(j);
+            if (!f.dataRef || j.data_jornada > f.dataRef) { f.dataRef = j.data_jornada; f.vhRef = vh; }
             f.minutosTrabalhados += Number(j.minutos_trabalhados) || 0;
             f.minutosNoturnos += Number(j.minutos_noturnos) || 0;
             f.valorNoturno += (Number(j.minutos_noturnos) || 0) / 60 * vh * 0.2;
@@ -656,7 +726,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const linhas = [...porFuncionario.values()]
             .sort((a, b) => (a.nome || '').localeCompare(b.nome || ''))
             .map(f => {
-                const vh = valorHoraCargo(f.cargo, elDataFim.value);
+                const vh = f.vhRef || 0;
                 const valorHoraExtraNormal = f.valorExtrasPos;
                 const valorFeriado = f.valorFeriadoBase + f.valorExtrasFeriado;
                 const valorCompensacao = f.valorCompensacao;
@@ -677,7 +747,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
         const titulo = `Folha de Ponto - Periodo: ${formatarDataBr(elDataInicio.value)} a ${formatarDataBr(elDataFim.value)}`;
         const csv = [titulo, ...[cabecalho, ...linhas].map(l =>
-            l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))].join('\n');
+            l.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')), notaRodapeRegime()].join('\n');
         const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -831,25 +901,29 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (b) trocarAba(b.dataset.aba);
     });
 
-    const valorHora = (c) => (c && Number(c.divisor) > 0) ? Number(c.salario) / Number(c.divisor) : 0;
-    const vhJornada = (j) => valorHoraCargo(j.funcionarios && j.funcionarios.cargos, j.data_jornada);
+    const valorHora = (c) => valorHoraCargo(c, dataParaInput(hoje));
+    const vhJornada = (j) => valorHoraJornada(j);
     async function carregarCargos() {
         const { data } = await window.supabaseClient.from('cargos').select('id, nome, salario, divisor').order('nome');
         cargos = data || [];
         const opt = '<option value="">—</option>' + cargos.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
         const elCargo = document.getElementById('funcCargo');
         if (elCargo) elCargo.innerHTML = opt;
-        document.getElementById('listaCargos').innerHTML = cargos.map(c => `<tr>
+        document.getElementById('listaCargos').innerHTML = cargos.map(c => {
+            const dv = divisorCargoAtual(c);
+            const nota = dv.anterior ? `<div class="small text-muted">era ${dv.anterior}${dv.anteriorFim ? ` até ${dv.anteriorFim}` : ''}</div>` : '';
+            return `<tr>
             <td>${c.nome}</td>
             <td class="text-end">${fmtMoeda.format(Number(c.salario))}</td>
-            <td class="text-end">${c.divisor}</td>
+            <td class="text-end">${dv.atual}${nota}</td>
             <td class="text-end">${fmtMoeda.format(valorHora(c))}</td>
             <td class="text-end">${fmtMoeda.format(valorHora(c) * 1.2)}</td>
             <td class="text-end">${fmtMoeda.format(valorHora(c) * 1.6)}</td>
             <td class="text-end">
                 <button class="btn btn-outline-primary btn-sm" type="button" data-editar-cargo="${c.id}">Editar</button>
                 <button class="btn btn-outline-danger btn-sm" type="button" data-excluir-cargo="${c.id}">Excluir</button>
-            </td></tr>`).join('');
+            </td></tr>`;
+        }).join('');
     }
 
     async function carregarSetores() {
@@ -870,7 +944,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const mostrarInativos = document.getElementById('chkInativosFunc')?.checked;
         let consulta = window.supabaseClient
             .from('funcionarios')
-            .select('id, nome, matricula, cpf, rg, endereco, telefone, deficiente, ativo, cargo_id, setor_id, cargos(nome, salario, divisor), setores(nome)')
+            .select('id, nome, matricula, cpf, rg, endereco, telefone, deficiente, ativo, cargo_id, setor_id, cargos(id, nome, salario, divisor), setores(nome)')
             .order('ativo', { ascending: false })
             .order('nome');
         if (!mostrarInativos) consulta = consulta.eq('ativo', true);
@@ -908,6 +982,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('funcTelefone').value = f ? (f.telefone || '') : '';
         document.getElementById('funcEndereco').value = f ? (f.endereco || '') : '';
         document.getElementById('funcDeficiente').checked = f ? !!f.deficiente : false;
+        const infoFunc = document.getElementById('funcDivisorInfo');
+        if (infoFunc) {
+            const cargoId = document.getElementById('funcCargo').value;
+            const cargoSel = cargos.find(x => String(x.id) === String(cargoId));
+            if (cargoSel) {
+                const dv = divisorCargoAtual(cargoSel);
+                infoFunc.innerHTML = `Cargo: <strong>${cargoSel.nome}</strong> · salário ${fmtMoeda.format(Number(cargoSel.salario))} · valor-hora vigente ${fmtMoeda.format(valorHoraCargo(cargoSel, dataParaInput(hoje)))}${dv.anterior ? ` (divisor ${dv.atual}; era ${dv.anterior})` : ` (divisor ${dv.atual})`}.`;
+            } else {
+                infoFunc.textContent = '';
+            }
+        }
         document.getElementById('statusFuncionario').textContent = '';
     }
 
@@ -985,6 +1070,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('cargoNome').value = '';
         document.getElementById('cargoSalario').value = '';
         document.getElementById('cargoDivisor').value = 220;
+        document.getElementById('cargoDivisorData').value = dataParaInput(hoje);
+        const infoNovo = document.getElementById('cargoDivisorInfo');
+        if (infoNovo) infoNovo.textContent = 'Define o divisor vigente a partir da data informada.';
+        renderVigenciasCargo(null);
         document.getElementById('statusCargo').textContent = '';
     });
     document.getElementById('btnCancelarCargo').addEventListener('click', () => { document.getElementById('painelCargo').hidden = true; });
@@ -994,15 +1083,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!nome) { status.textContent = 'Informe o nome do cargo.'; return; }
         const registro = {
             nome,
-            salario: Number(document.getElementById('cargoSalario').value) || 0,
-            divisor: Number(document.getElementById('cargoDivisor').value) || 220
+            salario: Number(document.getElementById('cargoSalario').value) || 0
         };
+        const divisor = Number(document.getElementById('cargoDivisor').value) || 220;
+        const divisorData = document.getElementById('cargoDivisorData').value || dataParaInput(hoje);
         status.textContent = 'Salvando...';
         const id = document.getElementById('cargoId').value;
-        const { error } = id
-            ? await window.supabaseClient.from('cargos').update(registro).eq('id', id)
-            : await window.supabaseClient.from('cargos').insert(registro);
-        if (error) { status.textContent = `Erro: ${error.message}`; return; }
+        let cargoId = id;
+        if (id) {
+            const { error } = await window.supabaseClient.from('cargos').update(registro).eq('id', id);
+            if (error) { status.textContent = `Erro: ${error.message}`; return; }
+        } else {
+            const { data: novo, error } = await window.supabaseClient.from('cargos').insert({ ...registro, divisor }).select('id').single();
+            if (error) { status.textContent = `Erro: ${error.message}`; return; }
+            cargoId = novo.id;
+        }
+        const { error: erroVig } = await window.supabaseClient
+            .from('cargos_divisor_vigencia')
+            .upsert({ cargo_id: Number(cargoId), divisor, data_inicio: divisorData }, { onConflict: 'cargo_id,data_inicio' });
+        if (erroVig) { status.textContent = `Erro na vigência: ${erroVig.message}`; return; }
+        await carregarConfigJornada();
         document.getElementById('painelCargo').hidden = true;
         await carregarCargos();
         await carregarFuncionarios();
@@ -1018,6 +1118,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 document.getElementById('cargoNome').value = c.nome;
                 document.getElementById('cargoSalario').value = c.salario;
                 document.getElementById('cargoDivisor').value = c.divisor;
+                const infoEl = document.getElementById('cargoDivisorInfo');
+                const dv = divisorCargoAtual(c);
+                document.getElementById('cargoDivisorData').value = vigenciaInicioAtual(c);
+                if (dv.anterior) document.getElementById('cargoDivisor').value = dv.atual;
+                if (infoEl) infoEl.innerHTML = `Vigente hoje: <strong>${dv.atual}</strong>${dv.anterior ? ` (antes: ${dv.anterior})` : ''}. Salvar cria/atualiza a vigência na data informada.`;
+                renderVigenciasCargo(c);
                 document.getElementById('statusCargo').textContent = '';
             }
         } else if (ex && window.confirm('Excluir este cargo?')) {
