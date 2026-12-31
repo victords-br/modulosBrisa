@@ -128,7 +128,7 @@
                         <div class="row g-3">
                             <div class="col-md-4"><label class="form-label fw-semibold" for="codigoEscalaOperacional">Código</label><input class="form-control" id="codigoEscalaOperacional" type="text" maxlength="10" placeholder="0022.01" pattern="[0-9]{4}\.[0-9]{2}[A-Z]?" required></div>
                             <div class="col-md-8"><label class="form-label fw-semibold" for="motoristaTitularEscala">Motorista titular</label><select class="form-select" id="motoristaTitularEscala" required><option value="">Selecione o motorista...</option></select></div>
-                            <div class="col-md-6"><label class="form-label fw-semibold" for="motoristaSubstitutoFixoEscala">Substituto fixo nos dias de folga</label><select class="form-select" id="motoristaSubstitutoFixoEscala"><option value="">Selecione o substituto...</option></select><div class="form-text">Nas folgas, a cobertura usa este motorista se ele não estiver em outra escala no dia.</div></div>
+                            <div class="col-md-6"><label class="form-label fw-semibold" for="motoristaSubstitutoFixoEscala">Substituto fixo nos dias de folga <span class="text-muted fw-normal">(opcional)</span></label><select class="form-select" id="motoristaSubstitutoFixoEscala"><option value="">Sem substituto fixo</option></select><div class="form-text">Use só quando a escala NÃO tiver revezamento. Se houver escala substituta no dia, o revezamento tem prioridade e este campo é ignorado.</div></div>
                             <div class="col-md-6" id="campoRegraFolgaEscala"><label class="form-label fw-semibold" for="regraFolgaEscala">Regra de folga</label><select class="form-select" id="regraFolgaEscala"><option value="">Sem regra automática</option></select></div>
                             <div class="col-md-3"><label class="form-label fw-semibold" for="inicioVigenciaEscala">Início da vigência</label><input class="form-control" id="inicioVigenciaEscala" type="date" required></div>
                             <div class="col-md-3"><label class="form-label fw-semibold" for="fimVigenciaEscala">Fim da vigência</label><input class="form-control" id="fimVigenciaEscala" type="date"></div>
@@ -143,6 +143,18 @@
                                 <div class="col-md-3 d-none" data-grupo-campo="equipe"><label class="form-label fw-semibold" for="equipeFolgaEscala">Equipe</label><select class="form-select" id="equipeFolgaEscala"><option value="">Selecione...</option><option value="A">A</option><option value="B">B</option></select></div>
                                 <div class="col-md-4 d-none" data-grupo-campo="ancora"><label class="form-label fw-semibold" for="ancoraFolgaEscala">Data-âncora</label><input class="form-control" id="ancoraFolgaEscala" type="date"><div class="form-text">Início do bloco de 3 semanas.</div></div>
                                 <div class="col-md-4 d-none" data-grupo-campo="vigencia"><label class="form-label fw-semibold" for="vigenciaGrupoEscala">Vigência do grupo</label><input class="form-control" id="vigenciaGrupoEscala" type="date"><div class="form-text">A partir de quando vale.</div></div>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-3 border-top">
+                            <div class="d-flex align-items-center gap-2 mb-2"><span class="badge text-bg-secondary">Revezamento de folgas</span><span class="small text-muted">Escolha, por dia da semana, a escala que cobre a folga (usa o titular dela). Deixe em branco os dias sem revezamento.</span></div>
+                            <div class="row g-3">
+                                <div class="col-md-3"><label class="form-label fw-semibold" for="revezDia0">Domingo</label><select class="form-select" id="revezDia0" data-revez-dia="0"><option value="">-</option></select></div>
+                                <div class="col-md-3"><label class="form-label fw-semibold" for="revezDia1">Segunda</label><select class="form-select" id="revezDia1" data-revez-dia="1"><option value="">-</option></select></div>
+                                <div class="col-md-3"><label class="form-label fw-semibold" for="revezDia2">Terça</label><select class="form-select" id="revezDia2" data-revez-dia="2"><option value="">-</option></select></div>
+                                <div class="col-md-3"><label class="form-label fw-semibold" for="revezDia3">Quarta</label><select class="form-select" id="revezDia3" data-revez-dia="3"><option value="">-</option></select></div>
+                                <div class="col-md-3"><label class="form-label fw-semibold" for="revezDia4">Quinta</label><select class="form-select" id="revezDia4" data-revez-dia="4"><option value="">-</option></select></div>
+                                <div class="col-md-3"><label class="form-label fw-semibold" for="revezDia5">Sexta</label><select class="form-select" id="revezDia5" data-revez-dia="5"><option value="">-</option></select></div>
+                                <div class="col-md-3"><label class="form-label fw-semibold" for="revezDia6">Sábado</label><select class="form-select" id="revezDia6" data-revez-dia="6"><option value="">-</option></select></div>
                             </div>
                         </div>
                     </div>

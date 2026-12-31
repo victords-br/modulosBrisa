@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let escalasOperacionaisCarregadas = [];
     let regrasFolgaCarregadas = [];
     let folgaConfigCarregadas = [];
+    let revezamentoFolgaCarregadas = [];
     let folgasCarregadas = [];
     let folgasPeriodoPorEscala = new Map();
     let folgasPeriodoServidorOk = false;
@@ -318,6 +319,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('tituloModalEscalaOperacional').textContent = 'Nova escala operacional';
         formEscalaOperacional.querySelector('button[type="submit"]').textContent = 'Salvar escala';
         alternarCamposGrupoFolga();
+        preencherRevezamentoFolga('');
     }
 
     function editarEscalaOperacional(id) {
@@ -334,6 +336,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('motoristaTitularEscala').dispatchEvent(new Event('change'));
         document.getElementById('regraFolgaEscala').value = escala.regra_folga_id || '';
         preencherCamposGrupoFolga(escala.id);
+        preencherRevezamentoFolga(escala.id);
         document.getElementById('inicioVigenciaEscala').value = escala.inicio_vigencia;
         document.getElementById('fimVigenciaEscala').value = escala.fim_vigencia || '';
         document.getElementById('localBaseEscala').value = escala.local_base || '';
@@ -387,8 +390,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const { data: escalaSalva, error } = await request;
                 if (error) throw error;
                 await salvarGrupoFolga(escalaSalva.id);
+                await salvarRevezamentoFolga(escalaSalva.id);
                 bootstrap.Modal.getInstance(modalEscalaOperacional)?.hide();
                 resetarFormularioEscalaOperacional();
+                await carregarFolgaConfig();
+                await carregarRevezamentoFolga();
                 await carregarEscalasOperacionais();
                 await carregarEscalas();
             } catch (error) {
@@ -490,6 +496,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await carregarMotoristas();
         await carregarRegrasFolga();
         await carregarFolgaConfig();
+        await carregarRevezamentoFolga();
         await carregarEscalasOperacionais();
         await carregarEscalas();
     }
@@ -613,6 +620,56 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
         folgaConfigCarregadas = data || [];
+    }
+
+    async function carregarRevezamentoFolga() {
+        const { data, error } = await window.supabaseClient
+            .from('escalas_revezamento_folga')
+            .select('id, escala_operacional_id, dia_semana, escala_substituta_id');
+        if (error) {
+            console.error('Erro ao carregar revezamento de folgas:', error);
+            return;
+        }
+        revezamentoFolgaCarregadas = data || [];
+    }
+
+    function preencherRevezamentoFolga(escalaId) {
+        const opcoes = escalasOperacionaisCarregadas
+            .filter(item => item.id !== escalaId)
+            .map(item => `<option value="${item.id}">${escaparHtml(item.codigo)}</option>`)
+            .join('');
+        document.querySelectorAll('#formEscalaOperacional select[data-revez-dia]').forEach(select => {
+            select.innerHTML = '<option value="">-</option>' + opcoes;
+        });
+        if (!escalaId) return;
+        revezamentoFolgaCarregadas
+            .filter(item => item.escala_operacional_id === escalaId)
+            .forEach(item => {
+                const select = document.querySelector(`#formEscalaOperacional select[data-revez-dia="${item.dia_semana}"]`);
+                if (select) select.value = item.escala_substituta_id;
+            });
+    }
+
+    async function salvarRevezamentoFolga(escalaId) {
+        const { error: erroLimpeza } = await window.supabaseClient
+            .from('escalas_revezamento_folga')
+            .delete()
+            .eq('escala_operacional_id', escalaId);
+        if (erroLimpeza) throw erroLimpeza;
+        const registros = [];
+        document.querySelectorAll('#formEscalaOperacional select[data-revez-dia]').forEach(select => {
+            if (select.value) {
+                registros.push({
+                    escala_operacional_id: escalaId,
+                    dia_semana: Number(select.dataset.revezDia),
+                    escala_substituta_id: select.value,
+                    user_id: usuarioLogado.id
+                });
+            }
+        });
+        if (!registros.length) return;
+        const { error } = await window.supabaseClient.from('escalas_revezamento_folga').insert(registros);
+        if (error) throw error;
     }
 
     async function carregarEscalasOperacionais() {
