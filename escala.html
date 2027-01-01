@@ -56,6 +56,7 @@
                         <p class="small text-muted mb-0">Consulte cada escala pelo código e veja todas as viagens, mesmo quando mudam de linha.</p>
                     </div><div class="d-flex flex-wrap gap-2">
                         <button class="btn btn-outline-success" id="btnGerarPdfEscala" type="button">Gerar PDF</button>
+                        <button class="btn btn-outline-secondary" id="btnMotoristasLivres" type="button">Motoristas livres</button>
                         <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalCarregarGrade" type="button">Carregar grade</button>
                         <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalReplicarEscala" type="button">Replicar dia</button>
                         <button class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#modalEscalaOperacional" type="button">Nova escala por código</button>
@@ -160,6 +161,21 @@
                     </div>
                     <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary-custom" type="submit">Salvar escala</button></div>
                 </form>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modalMotoristasLivres" tabindex="-1" aria-labelledby="tituloModalMotoristasLivres" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header text-white bg-dark">
+                    <h5 class="modal-title" id="tituloModalMotoristasLivres">Motoristas livres</h5>
+                    <button class="btn-close btn-close-white" type="button" data-bs-dismiss="modal" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted" id="avisoMotoristasLivres"></p>
+                    <div id="listaMotoristasLivres" aria-live="polite"></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Fechar</button></div>
             </div>
         </div>
     </div>

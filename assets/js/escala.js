@@ -36,6 +36,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const btnGerarPdfEscala = document.getElementById('btnGerarPdfEscala');
     const btnLiberarEscala = document.getElementById('btnLiberarEscala');
     const statusLiberacaoEscala = document.getElementById('statusLiberacaoEscala');
+    const btnMotoristasLivres = document.getElementById('btnMotoristasLivres');
+    const modalMotoristasLivres = document.getElementById('modalMotoristasLivres');
+    const listaMotoristasLivres = document.getElementById('listaMotoristasLivres');
+    const avisoMotoristasLivres = document.getElementById('avisoMotoristasLivres');
     let escalasCarregadas = [];
     let linhasCarregadas = [];
     let carrosCarregados = [];
@@ -367,6 +371,73 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
+    function abrirMotoristasLivres() {
+        if (!listaMotoristasLivres) return;
+        bootstrap.Modal.getOrCreateInstance(modalMotoristasLivres).show();
+        carregarMotoristasLivres();
+    }
+
+    async function carregarMotoristasLivres() {
+        const dataIso = filtroData?.value || '';
+        if (!dataIso) {
+            avisoMotoristasLivres.textContent = 'Selecione uma data no filtro (campo Data) para listar os motoristas livres.';
+            listaMotoristasLivres.innerHTML = '';
+            return;
+        }
+        avisoMotoristasLivres.textContent = 'Carregando...';
+        listaMotoristasLivres.innerHTML = '';
+
+        const { data: viagens, error: erroViagens } = await window.supabaseClient
+            .from('escalas_trabalho')
+            .select('motorista_id, motorista_substituto_id, escala_em_branco')
+            .eq('data_escala', dataIso);
+        if (erroViagens) {
+            avisoMotoristasLivres.textContent = `Não foi possível carregar as viagens: ${erroViagens.message}`;
+            return;
+        }
+        const idsEscalados = new Set();
+        (viagens || []).forEach(viagem => {
+            if (!viagem.escala_em_branco && viagem.motorista_id) idsEscalados.add(viagem.motorista_id);
+            if (viagem.motorista_substituto_id) idsEscalados.add(viagem.motorista_substituto_id);
+        });
+        const idsFolga = new Set((folgasDiaCarregadas || []).map(f => f.motorista_titular_id).filter(Boolean));
+
+        const { data: afastamentos, error: erroAfast } = await window.supabaseClient
+            .from('afastamentos_funcionarios')
+            .select('funcionario_id, data_inicio, data_fim')
+            .lte('data_inicio', dataIso)
+            .or(`data_fim.is.null,data_fim.gte.${dataIso}`);
+        if (erroAfast) {
+            avisoMotoristasLivres.textContent = `Não foi possível carregar os afastamentos: ${erroAfast.message}`;
+            return;
+        }
+        const idsAfastados = new Set((afastamentos || []).map(a => a.funcionario_id).filter(Boolean));
+
+        const ehMotorista = m => String(m.cargos?.nome || '').trim().toLocaleLowerCase('pt-BR').includes('motorista');
+        let motoristas = motoristasCarregados.filter(ehMotorista);
+        const notas = [];
+        if (!motoristas.length && motoristasCarregados.length) {
+            motoristas = motoristasCarregados.slice();
+            notas.push('nenhum funcionário com cargo de motorista, exibindo todos os ativos');
+        }
+        if (erroFolgasDia) notas.push('não foi possível confirmar as folgas do dia');
+
+        const livres = motoristas
+            .filter(m => !idsEscalados.has(m.id) && !idsFolga.has(m.id) && !idsAfastados.has(m.id))
+            .sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
+
+        const dataBr = formatarData(dataIso);
+        const sufixo = notas.length ? ` (${notas.join('; ')})` : '';
+        if (!livres.length) {
+            avisoMotoristasLivres.textContent = `Nenhum motorista livre em ${dataBr}${sufixo}.`;
+            return;
+        }
+        avisoMotoristasLivres.textContent = `${livres.length} motorista(s) sem viagem, sem folga e sem afastamento em ${dataBr}${sufixo}.`;
+        listaMotoristasLivres.innerHTML = `<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Nome</th><th>Matrícula</th><th>Cargo</th></tr></thead><tbody>${livres.map(m => `<tr><td>${escaparHtml(m.nome || '-')}</td><td>${escaparHtml(m.matricula || '-')}</td><td>${escaparHtml(m.cargos?.nome || '-')}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    if (btnMotoristasLivres) btnMotoristasLivres.addEventListener('click', abrirMotoristasLivres);
+
     function resetarFormularioEscalaOperacional() {
         formEscalaOperacional.reset();
         document.querySelectorAll('#motoristaSubstitutoFixoEscala option').forEach(option => {
@@ -614,9 +685,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function carregarMotoristas() {
         const { data, error } = await window.supabaseClient
             .from('funcionarios')
-            .select('id, nome, matricula, funcao')
-            .eq('ativo', true)
-            .order('nome');
+            .select('id, nome, matricula, funcao, cargo_id, cargos(nome)')
+            .eq('ativo', true)            .order('nome');
 
         const selectMotorista = document.getElementById('escalaMotoristaId');
 
