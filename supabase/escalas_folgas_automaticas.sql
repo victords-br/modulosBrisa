@@ -413,52 +413,64 @@ BEGIN
     END IF;
 
     RETURN QUERY
-    SELECT
-        p_data,
-        eo.id,
-        eo.codigo,
-        titular.id,
-        titular.nome::text,
-        titular.matricula::text,
-        eo.local_base,
-        candidato.id,
-        candidato.nome::text,
-        CASE
-            WHEN candidato.id IS NULL THEN false
-            WHEN EXISTS (
+    WITH base AS (
+        SELECT
+            eo.id AS escala_id,
+            eo.codigo,
+            eo.local_base,
+            titular.id AS titular_id,
+            titular.nome::text AS titular_nome,
+            titular.matricula::text AS titular_matricula,
+            COALESCE(
+                (SELECT e.motorista_substituto_id
+                   FROM public.escalas_trabalho e
+                  WHERE e.escala_operacional_id = eo.id
+                    AND e.data_escala = p_data
+                    AND NOT e.escala_em_branco
+                    AND e.motorista_substituto_id IS NOT NULL
+                  LIMIT 1),
+                public.escala_substituto_revezamento(eo.id, p_data),
+                eo.motorista_substituto_fixo_id
+            ) AS substituto_id,
+            EXISTS (
                 SELECT 1
                 FROM public.escalas_trabalho e
                 WHERE e.escala_operacional_id = eo.id
                   AND e.data_escala = p_data
                   AND e.escala_em_branco
-            ) THEN false
+            ) AS dia_em_branco
+        FROM public.escalas_operacionais eo
+        JOIN public.funcionarios titular ON titular.id = eo.motorista_titular_id
+        WHERE p_data >= eo.inicio_vigencia
+          AND (eo.fim_vigencia IS NULL OR p_data <= eo.fim_vigencia)
+          AND public.escala_operacional_dia_eh_folga(eo.id, p_data)
+    )
+    SELECT
+        p_data,
+        b.escala_id,
+        b.codigo,
+        b.titular_id,
+        b.titular_nome,
+        b.titular_matricula,
+        b.local_base,
+        b.substituto_id,
+        sub.nome::text,
+        CASE
+            WHEN b.substituto_id IS NULL THEN false
+            WHEN b.dia_em_branco THEN false
             WHEN EXISTS (
                 SELECT 1
                 FROM public.escalas_trabalho e
-                WHERE e.escala_operacional_id = eo.id
+                WHERE e.escala_operacional_id = b.escala_id
                   AND e.data_escala = p_data
-                  AND e.motorista_substituto_id = candidato.id
+                  AND e.motorista_substituto_id = b.substituto_id
                   AND NOT e.escala_em_branco
             ) THEN true
-            ELSE public.motorista_disponivel_em_data(candidato.id, p_data, eo.id, NULL)
-                 AND NOT EXISTS (
-                    SELECT 1
-                    FROM public.escalas_operacionais outra
-                    WHERE outra.id <> eo.id
-                      AND p_data >= outra.inicio_vigencia
-                      AND (outra.fim_vigencia IS NULL OR p_data <= outra.fim_vigencia)
-                      AND public.escala_operacional_dia_eh_folga(outra.id, p_data)
-                      AND outra.motorista_substituto_fixo_id = candidato.id
-                 )
+            ELSE public.motorista_disponivel_em_data(b.substituto_id, p_data, b.escala_id, NULL)
         END
-    FROM public.escalas_operacionais eo
-    JOIN public.funcionarios titular ON titular.id = eo.motorista_titular_id
-    LEFT JOIN public.funcionarios candidato
-        ON candidato.id = eo.motorista_substituto_fixo_id
-    WHERE p_data >= eo.inicio_vigencia
-      AND (eo.fim_vigencia IS NULL OR p_data <= eo.fim_vigencia)
-      AND public.escala_operacional_dia_eh_folga(eo.id, p_data)
-    ORDER BY eo.local_base NULLS LAST, eo.codigo;
+    FROM base b
+    LEFT JOIN public.funcionarios sub ON sub.id = b.substituto_id
+    ORDER BY b.local_base NULLS LAST, b.codigo;
 END;
 $$;
 
