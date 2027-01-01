@@ -380,7 +380,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function carregarMotoristasLivres() {
         const dataIso = filtroData?.value || '';
         if (!dataIso) {
-            avisoMotoristasLivres.textContent = 'Selecione uma data no filtro (campo Data) para listar os motoristas livres.';
+            avisoMotoristasLivres.textContent = 'Selecione uma data no filtro (campo Data) para listar os motoristas sem escala.';
             listaMotoristasLivres.innerHTML = '';
             return;
         }
@@ -399,6 +399,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         (viagens || []).forEach(viagem => {
             if (!viagem.escala_em_branco && viagem.motorista_id) idsEscalados.add(viagem.motorista_id);
             if (viagem.motorista_substituto_id) idsEscalados.add(viagem.motorista_substituto_id);
+        });
+        const { data: substituicoesData } = await window.supabaseClient
+            .from('substituicoes_escalas')
+            .select('motorista_substituto_id')
+            .eq('data_substituicao', dataIso);
+        (substituicoesData || []).forEach(sub => {
+            if (sub.motorista_substituto_id) idsEscalados.add(sub.motorista_substituto_id);
         });
         const idsFolga = new Set((folgasDiaCarregadas || []).map(f => f.motorista_titular_id).filter(Boolean));
 
@@ -429,10 +436,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         const dataBr = formatarData(dataIso);
         const sufixo = notas.length ? ` (${notas.join('; ')})` : '';
         if (!livres.length) {
-            avisoMotoristasLivres.textContent = `Nenhum motorista livre em ${dataBr}${sufixo}.`;
+            avisoMotoristasLivres.textContent = `Nenhum motorista sem escala em ${dataBr}${sufixo}.`;
             return;
         }
-        avisoMotoristasLivres.textContent = `${livres.length} motorista(s) sem viagem, sem folga e sem afastamento em ${dataBr}${sufixo}.`;
+        avisoMotoristasLivres.textContent = `${livres.length} motorista(s) sem escala (sem viagem, sem folga e sem afastamento) em ${dataBr}${sufixo}.`;
         listaMotoristasLivres.innerHTML = `<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Nome</th><th>Matrícula</th><th>Cargo</th></tr></thead><tbody>${livres.map(m => `<tr><td>${escaparHtml(m.nome || '-')}</td><td>${escaparHtml(m.matricula || '-')}</td><td>${escaparHtml(m.cargos?.nome || '-')}</td></tr>`).join('')}</tbody></table></div>`;
     }
 
