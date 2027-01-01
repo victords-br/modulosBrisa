@@ -16,6 +16,7 @@ DECLARE
     v_inicio date;
     v_fim date;
 BEGIN
+    NEW.escala_em_branco := false;
     IF NEW.escala_operacional_id IS NULL THEN
         IF NEW.motorista_substituto_id IS NOT NULL THEN
             RAISE EXCEPTION 'A substituição precisa estar vinculada a uma escala operacional.';
@@ -44,10 +45,12 @@ BEGIN
         v_substituto_revezamento := public.escala_substituto_revezamento(NEW.escala_operacional_id, NEW.data_escala);
         IF v_substituto_revezamento IS NOT NULL AND v_substituto_revezamento <> v_titular_id THEN
             NEW.motorista_substituto_id := v_substituto_revezamento;
-        ELSIF v_substituto_fixo_id IS NOT NULL AND v_substituto_fixo_id <> v_titular_id THEN
+        ELSIF v_substituto_fixo_id IS NOT NULL AND v_substituto_fixo_id <> v_titular_id
+              AND public.motorista_disponivel_em_data(v_substituto_fixo_id, NEW.data_escala, NEW.escala_operacional_id, NEW.id) THEN
             NEW.motorista_substituto_id := v_substituto_fixo_id;
         ELSE
             NEW.motorista_substituto_id := NULL;
+            NEW.escala_em_branco := true;
         END IF;
         RETURN NEW;
     END IF;
