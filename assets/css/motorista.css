@@ -192,6 +192,13 @@ body.motorista-page {
     font-size: 0.9rem;
 }
 
+.motorista-jornada {
+    margin-top: 0.2rem;
+    color: #235a55;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
 .motorista-trajeto {
     display: flex;
     flex-wrap: wrap;

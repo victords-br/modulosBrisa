@@ -225,6 +225,7 @@
                         <div>
                             <h2>${escapar(grupo.codigo)}</h2>
                             ${identidade}
+                            ${grupo.jornada ? `<div class="titular">Jornada: ${escapar(grupo.jornada)}</div>` : ''}
                         </div>
                         <span class="contagem">${grupo.viagens.length} ${grupo.viagens.length === 1 ? 'viagem' : 'viagens'}</span>
                     </div>

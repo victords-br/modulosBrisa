@@ -449,6 +449,57 @@ body.tela-dashboard.sidebar-recolhida {
   color: white;
 }
 
+.escala-modal .escala-modal-header {
+  background: linear-gradient(135deg, #2c5364 0%, #203a43 100%);
+  border-bottom: none;
+  padding: 18px 24px;
+}
+
+.escala-modal .modal-dialog,
+.escala-modal.modal-dialog {
+  max-height: calc(100vh - 2rem);
+}
+
+.escala-modal .modal-content {
+  max-height: calc(100vh - 2rem);
+}
+
+.escala-modal #formEscalaOperacional {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 2rem);
+  overflow: hidden;
+}
+
+.escala-modal .escala-modal-body {
+  background: #f4f7f9;
+  padding: 20px 24px;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.escala-modal .escala-modal-intro {
+  background: #eef4f7;
+  border-left: 4px solid #2c5364;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #4a5c66;
+}
+
+.escala-secao {
+  background: #ffffff;
+  border: 1px solid #e3e9ee;
+  border-radius: 14px;
+  padding: 18px 18px 6px;
+  box-shadow: 0 2px 10px rgba(44, 83, 100, 0.06);
+}
+
+.escala-secao .form-label {
+  color: #2c5364;
+  font-size: 0.82rem;
+  margin-bottom: 4px;
+}
+
 .escala-lista {
   display: grid;
   gap: 1.75rem;

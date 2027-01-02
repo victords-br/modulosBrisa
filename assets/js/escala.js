@@ -40,6 +40,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     const modalMotoristasLivres = document.getElementById('modalMotoristasLivres');
     const listaMotoristasLivres = document.getElementById('listaMotoristasLivres');
     const avisoMotoristasLivres = document.getElementById('avisoMotoristasLivres');
+    const relatorioFolgaInicio = document.getElementById('relatorioFolgaInicio');
+    const relatorioFolgaFim = document.getElementById('relatorioFolgaFim');
+    const relatorioFolgasAviso = document.getElementById('relatorioFolgasAviso');
+    const relatorioFolgasPrevia = document.getElementById('relatorioFolgasPrevia');
+    const btnPreviaRelatorioFolgas = document.getElementById('btnPreviaRelatorioFolgas');
+    const btnGerarPdfRelatorioFolgas = document.getElementById('btnGerarPdfRelatorioFolgas');
+    const relatorioFolgaTipos = document.getElementById('relatorioFolgaTipos');
+    const linhaPadraoEscala = document.getElementById('linhaPadraoEscala');
+    const tabelaPadraoEscala = document.getElementById('tabelaPadraoEscala');
+    const gerarEscalasInicio = document.getElementById('gerarEscalasInicio');
+    const gerarEscalasFim = document.getElementById('gerarEscalasFim');
+    const gerarEscalasAviso = document.getElementById('gerarEscalasAviso');
+    const btnConfirmarGerarEscalas = document.getElementById('btnConfirmarGerarEscalas');
+    const calendarioData = document.getElementById('calendarioData');
+    const calendarioTipo = document.getElementById('calendarioTipo');
+    const calendarioObs = document.getElementById('calendarioObs');
+    const calendarioAviso = document.getElementById('calendarioAviso');
+    const calendarioLista = document.getElementById('calendarioLista');
+    const btnSalvarCalendario = document.getElementById('btnSalvarCalendario');
+    let relatorioFolgasDados = null;
     let escalasCarregadas = [];
     let linhasCarregadas = [];
     let carrosCarregados = [];
@@ -49,10 +69,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     let regrasFolgaCarregadas = [];
     let folgaConfigCarregadas = [];
     let revezamentoFolgaCarregadas = [];
+    let jornadasTipoDiaCarregadas = [];
     let folgasCarregadas = [];
     let folgasPeriodoPorEscala = new Map();
     let folgasPeriodoServidorOk = false;
     const ROTULO_GRUPO_FOLGA = { revezamento: 'Revezamento 3x3', dom_dia: 'Domingo + dia fixo', sab_dom: 'Sábado + domingo', sab_dia: 'Sábado + dia fixo' };
+    const ROTULO_TIPO_DIA_OPERACAO = { 1: 'Dias úteis', 2: 'Sábado', 3: 'Domingo / Feriado' };
     let folgasDiaCarregadas = [];
     let erroFolgasDia = null;
     let substituicoesCarregadas = [];
@@ -453,6 +475,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('escalaOperacionalIdEdicao').value = '';
         document.getElementById('tituloModalEscalaOperacional').textContent = 'Nova escala operacional';
         formEscalaOperacional.querySelector('button[type="submit"]').textContent = 'Salvar escala';
+        document.getElementById('linhaPadraoEscala').value = '';
+        document.getElementById('tabelaPadraoEscala').value = '';
+        ['jornadaUtilInicio','jornadaUtilFim','jornadaSabInicio','jornadaSabFim','jornadaDomInicio','jornadaDomFim'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         alternarCamposGrupoFolga();
         preencherRevezamentoFolga('');
     }
@@ -475,6 +500,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('inicioVigenciaEscala').value = escala.inicio_vigencia;
         document.getElementById('fimVigenciaEscala').value = escala.fim_vigencia || '';
         document.getElementById('localBaseEscala').value = escala.local_base || '';
+        document.getElementById('linhaPadraoEscala').value = escala.linha_id || '';
+        document.getElementById('tabelaPadraoEscala').value = escala.tabela || '';
+        preencherJornadasTipoDia(escala.id);
         document.getElementById('observacaoEscala').value = escala.observacao || '';
         document.getElementById('tituloModalEscalaOperacional').textContent = `Editar escala ${escala.codigo}`;
         formEscalaOperacional.querySelector('button[type="submit"]').textContent = 'Atualizar escala';
@@ -511,6 +539,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 motorista_titular_id: document.getElementById('motoristaTitularEscala').value || null,
                 motorista_substituto_fixo_id: document.getElementById('motoristaSubstitutoFixoEscala').value || null,
                 regra_folga_id: document.getElementById('regraFolgaEscala').value || null,
+                linha_id: document.getElementById('linhaPadraoEscala').value || null,
+                tabela: document.getElementById('tabelaPadraoEscala').value ? Number(document.getElementById('tabelaPadraoEscala').value) : null,
                 inicio_vigencia: inicio,
                 fim_vigencia: fim,
                 local_base: document.getElementById('localBaseEscala').value.trim() || null,
@@ -526,6 +556,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (error) throw error;
                 await salvarGrupoFolga(escalaSalva.id);
                 await salvarRevezamentoFolga(escalaSalva.id);
+                await salvarJornadasTipoDia(escalaSalva.id);
                 bootstrap.Modal.getInstance(modalEscalaOperacional)?.hide();
                 resetarFormularioEscalaOperacional();
                 await carregarFolgaConfig();
@@ -565,6 +596,52 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('ancoraFolgaEscala').value = config?.data_ancora || '';
         document.getElementById('vigenciaGrupoEscala').value = config?.data_inicio || '';
         alternarCamposGrupoFolga();
+    }
+
+    async function carregarJornadasTipoDia() {
+        const { data, error } = await window.supabaseClient
+            .from('escala_operacional_jornadas')
+            .select('escala_operacional_id, tipo_dia_id, hora_inicio, hora_fim');
+        if (error) {
+            console.warn('Jornadas por tipo ainda nao disponiveis:', error.message);
+            jornadasTipoDiaCarregadas = [];
+            return;
+        }
+        jornadasTipoDiaCarregadas = data || [];
+    }
+
+    function preencherJornadasTipoDia(escalaId) {
+        const porTipo = new Map(jornadasTipoDiaCarregadas
+            .filter(j => j.escala_operacional_id === escalaId)
+            .map(j => [Number(j.tipo_dia_id), j]));
+        const mapa = { 1: ['jornadaUtilInicio','jornadaUtilFim'], 2: ['jornadaSabInicio','jornadaSabFim'], 3: ['jornadaDomInicio','jornadaDomFim'] };
+        Object.entries(mapa).forEach(([tipo, [iniId, fimId]]) => {
+            const reg = porTipo.get(Number(tipo));
+            document.getElementById(iniId).value = reg?.hora_inicio ? String(reg.hora_inicio).slice(0, 5) : '';
+            document.getElementById(fimId).value = reg?.hora_fim ? String(reg.hora_fim).slice(0, 5) : '';
+        });
+    }
+
+    async function salvarJornadasTipoDia(escalaId) {
+        const registros = [
+            { tipo_dia_id: 1, ini: 'jornadaUtilInicio', fim: 'jornadaUtilFim' },
+            { tipo_dia_id: 2, ini: 'jornadaSabInicio', fim: 'jornadaSabFim' },
+            { tipo_dia_id: 3, ini: 'jornadaDomInicio', fim: 'jornadaDomFim' }
+        ].map(({ tipo_dia_id, ini, fim }) => {
+            const horaInicio = document.getElementById(ini).value || null;
+            const horaFim = document.getElementById(fim).value || null;
+            if (!horaInicio && !horaFim) return null;
+            return { escala_operacional_id: escalaId, tipo_dia_id, hora_inicio: horaInicio, hora_fim: horaFim, user_id: usuarioLogado.id };
+        }).filter(Boolean);
+
+        const { error: erroLimpeza } = await window.supabaseClient
+            .from('escala_operacional_jornadas')
+            .delete()
+            .eq('escala_operacional_id', escalaId);
+        if (erroLimpeza) throw erroLimpeza;
+        if (!registros.length) return;
+        const { error } = await window.supabaseClient.from('escala_operacional_jornadas').insert(registros);
+        if (error) throw error;
     }
 
     async function salvarGrupoFolga(escalaId) {
@@ -632,6 +709,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         await carregarRegrasFolga();
         await carregarFolgaConfig();
         await carregarRevezamentoFolga();
+        await carregarJornadasTipoDia();
         await carregarEscalasOperacionais();
         await carregarEscalas();
     }
@@ -663,6 +741,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             filtroLinhaSelect.innerHTML += data.map(linha =>
                 `<option value="${linha.id}">${escaparHtml(linha.nome)}</option>`
             ).join('');
+        }
+
+        const selectLinhaPadrao = document.getElementById('linhaPadraoEscala');
+        if (selectLinhaPadrao) {
+            const valorAtual = selectLinhaPadrao.value;
+            selectLinhaPadrao.innerHTML = '<option value="">Selecione a linha...</option>' + data.map(linha =>
+                `<option value="${linha.id}">${escaparHtml(linha.nome)}</option>`
+            ).join('');
+            if (valorAtual) selectLinhaPadrao.value = valorAtual;
         }
     }
 
@@ -809,7 +896,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     async function carregarEscalasOperacionais() {
         const { data, error } = await window.supabaseClient
             .from('escalas_operacionais')
-            .select('id, codigo, motorista_titular_id, motorista_substituto_fixo_id, regra_folga_id, inicio_vigencia, fim_vigencia, local_base, observacao')
+            .select('id, codigo, motorista_titular_id, motorista_substituto_fixo_id, regra_folga_id, inicio_vigencia, fim_vigencia, local_base, observacao, linha_id, tabela, tipo_dia_operacao, hora_inicio_jornada, hora_fim_jornada')
             .order('codigo');
         if (error) {
             console.error('Erro ao carregar escalas operacionais:', error);
@@ -826,9 +913,15 @@ document.addEventListener('DOMContentLoaded', async () => {
             ).join('');
         }
         if (gradeEscalaOperacional) {
-            gradeEscalaOperacional.innerHTML = '<option value="">Selecione a escala...</option>' + escalasOperacionaisCarregadas.map(escala =>
+            const tipoSelecionado = gradeTipoDia ? Number(gradeTipoDia.value) : null;
+            const escalasDoTipo = tipoSelecionado
+                ? escalasOperacionaisCarregadas.filter(e => !e.tipo_dia_operacao || e.tipo_dia_operacao === tipoSelecionado)
+                : escalasOperacionaisCarregadas;
+            const valorAtual = gradeEscalaOperacional.value;
+            gradeEscalaOperacional.innerHTML = '<option value="">Selecione a escala...</option>' + escalasDoTipo.map(escala =>
                 `<option value="${escala.id}">${escaparHtml(escala.codigo)} · ${escaparHtml(escala.local_base || 'sem local-base')}</option>`
             ).join('');
+            if (valorAtual && escalasDoTipo.some(e => e.id === valorAtual)) gradeEscalaOperacional.value = valorAtual;
         }
         if (gradeLinha) {
             gradeLinha.innerHTML = '<option value="">Selecione a linha...</option>' + linhasCarregadas.map(linha =>
@@ -965,7 +1058,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
 
-        const paginaImpressao = window.open('escala-impressao.html', '_blank');
+        const paginaImpressao = window.open(`escala-impressao.html?v=${Date.now()}`, '_blank');
         if (!paginaImpressao) {
             alert('Permita a abertura de janelas pop-up para gerar o PDF.');
             return;
@@ -988,6 +1081,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         titular: item.funcionarios?.nome || 'Motorista removido',
                         matricula: item.funcionarios?.matricula || '-',
                         localBase: operacional?.local_base || '',
+                        jornada: operacional ? textoJornadasEscala(operacional) : '',
                         legado: !operacional,
                         substituto: '',
                         viagens: []
@@ -1065,6 +1159,165 @@ document.addEventListener('DOMContentLoaded', async () => {
             window.removeEventListener('message', enviarDados);
             window.clearInterval(intervaloEnvio);
         }, { once: true });
+    }
+
+    function primeiroUltimoDiaMes() {
+        const hoje = new Date();
+        const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return { inicio: iso(new Date(hoje.getFullYear(), hoje.getMonth(), 1)), fim: iso(new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0)) };
+    }
+
+    function ehCodigoCompensacao(codigo) {
+        return /COMP/i.test(String(codigo || ''));
+    }
+
+    function ehCodigoFolga(codigo, nome) {
+        return /FOLGA/i.test(String(codigo || '')) || /FOLGA/i.test(String(nome || ''));
+    }
+
+    function rotuloTipoFolga(tipo) {
+        return tipo === 'feriado' ? 'feriado' : (tipo === 'compensacao' ? 'comp.' : '');
+    }
+
+    function datasFolgaTexto(datas) {
+        return datas.map(d => {
+            const rot = rotuloTipoFolga(d.tipo);
+            return `${formatarData(d.data)}${rot ? ` (${rot})` : ''}`;
+        }).join(', ');
+    }
+
+    let tiposFolgaDisponiveis = null;
+
+    async function preencherTiposFolgaRelatorio() {
+        if (!relatorioFolgaTipos) return;
+        if (!tiposFolgaDisponiveis) {
+            const { data, error } = await window.supabaseClient.from('jornada_frequencias').select('codigo, nome').order('codigo');
+            if (error) {
+                console.error('Erro ao carregar os tipos de folga:', error);
+                tiposFolgaDisponiveis = [];
+            } else {
+                tiposFolgaDisponiveis = data || [];
+            }
+        }
+        if (relatorioFolgaTipos.options.length) return;
+        const relevantes = tiposFolgaDisponiveis.filter(t => ehCodigoFolga(t.codigo, t.nome) || ehCodigoCompensacao(t.codigo));
+        const lista = relevantes.length ? relevantes : tiposFolgaDisponiveis;
+        relatorioFolgaTipos.innerHTML = lista.map(t => `<option value="${escaparHtml(t.codigo)}" selected>${escaparHtml(t.codigo)}${t.nome ? ` - ${escaparHtml(t.nome)}` : ''}</option>`).join('');
+    }
+
+    async function montarRelatorioFolgas(inicio, fim) {
+        if (!inicio || !fim) return { erro: 'Informe a data inicial e a data final.' };
+        if (inicio > fim) return { erro: 'A data inicial não pode ser maior que a data final.' };
+        const tiposSelecionados = relatorioFolgaTipos ? [...relatorioFolgaTipos.selectedOptions].map(o => o.value) : [];
+        let query = window.supabaseClient
+            .from('jornadas')
+            .select('data_jornada, frequencia_codigo, funcionarios!inner(nome, matricula, cargos(nome))')
+            .gte('data_jornada', inicio)
+            .lte('data_jornada', fim);
+        if (tiposSelecionados.length) query = query.in('frequencia_codigo', tiposSelecionados);
+        const { data, error } = await query;
+        if (error) {
+            console.error('Erro ao carregar as folgas do ponto:', error);
+            return { erro: `Não foi possível carregar as folgas do ponto: ${error.message}` };
+        }
+        const { data: feriados } = await window.supabaseClient.from('feriados').select('data').gte('data', inicio).lte('data', fim);
+        const datasFeriado = new Set((feriados || []).map(f => f.data));
+        const mapa = new Map();
+        (data || []).forEach(item => {
+            const func = item.funcionarios;
+            if (!func) return;
+            const cargo = func.cargos?.nome || '';
+            const chave = `${func.nome}|${func.matricula}`;
+            if (!mapa.has(chave)) {
+                mapa.set(chave, { nome: func.nome, matricula: func.matricula, ehMotorista: /motorista/i.test(cargo), datas: [], normal: 0, feriado: 0, compensacao: 0 });
+            }
+            const codigo = item.frequencia_codigo || '';
+            const tipo = ehCodigoCompensacao(codigo) ? 'compensacao' : (datasFeriado.has(item.data_jornada) ? 'feriado' : 'normal');
+            const reg = mapa.get(chave);
+            reg[tipo] += 1;
+            reg.datas.push({ data: item.data_jornada, tipo });
+        });
+        const todos = [...mapa.values()];
+        let funcionarios = todos.filter(f => f.ehMotorista);
+        const fallback = funcionarios.length === 0 && todos.length > 0;
+        if (fallback) funcionarios = todos;
+        funcionarios = funcionarios
+            .map(f => ({ ...f, datas: f.datas.sort((a, b) => a.data.localeCompare(b.data)) }))
+            .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        return { inicio, fim, funcionarios, fallback };
+    }
+
+    function renderPreviaRelatorioFolgas(rel) {
+        if (rel.erro) {
+            relatorioFolgasPrevia.innerHTML = `<p class="text-danger small mb-0">${escaparHtml(rel.erro)}</p>`;
+            relatorioFolgasAviso.textContent = '';
+            btnGerarPdfRelatorioFolgas.disabled = true;
+            relatorioFolgasDados = null;
+            return;
+        }
+        relatorioFolgasDados = rel;
+        const totalFolgas = rel.funcionarios.reduce((s, f) => s + f.datas.length, 0);
+        const totalFeriado = rel.funcionarios.reduce((s, f) => s + f.feriado, 0);
+        const totalComp = rel.funcionarios.reduce((s, f) => s + f.compensacao, 0);
+        relatorioFolgasAviso.textContent = `${rel.funcionarios.length} funcionário(s) · ${totalFolgas} folga(s) entre ${formatarData(rel.inicio)} e ${formatarData(rel.fim)} (feriado: ${totalFeriado} · comp.: ${totalComp}).${rel.fallback ? ' Nenhum com cargo de motorista — exibindo todos.' : ''}`;
+        if (!rel.funcionarios.length) {
+            relatorioFolgasPrevia.innerHTML = '<p class="text-muted small mb-0">Nenhuma folga encontrada no período.</p>';
+            btnGerarPdfRelatorioFolgas.disabled = true;
+            return;
+        }
+        relatorioFolgasPrevia.innerHTML = `<table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Funcionário</th><th>Matrícula</th><th class="text-center">Qtd</th><th class="text-center">Feriado</th><th class="text-center">Comp.</th><th>Datas</th></tr></thead>
+            <tbody>${rel.funcionarios.map(f => `<tr><td>${escaparHtml(f.nome)}</td><td>${escaparHtml(f.matricula)}</td><td class="text-center fw-bold">${f.datas.length}</td><td class="text-center">${f.feriado}</td><td class="text-center">${f.compensacao}</td><td>${escaparHtml(datasFolgaTexto(f.datas))}</td></tr>`).join('')}</tbody>
+        </table>`;
+        btnGerarPdfRelatorioFolgas.disabled = false;
+    }
+
+    async function previsualizarRelatorioFolgas() {
+        relatorioFolgasPrevia.innerHTML = '<p class="text-muted small mb-0">Carregando...</p>';
+        btnGerarPdfRelatorioFolgas.disabled = true;
+        await preencherTiposFolgaRelatorio();
+        const rel = await montarRelatorioFolgas(relatorioFolgaInicio?.value, relatorioFolgaFim?.value);
+        renderPreviaRelatorioFolgas(rel);
+    }
+
+    function gerarPdfRelatorioFolgas() {
+        if (!relatorioFolgasDados) return;
+        const rel = relatorioFolgasDados;
+        const totalFolgas = rel.funcionarios.reduce((s, f) => s + f.datas.length, 0);
+        const totalFeriado = rel.funcionarios.reduce((s, f) => s + f.feriado, 0);
+        const totalComp = rel.funcionarios.reduce((s, f) => s + f.compensacao, 0);
+        const tiposTexto = relatorioFolgaTipos ? [...relatorioFolgaTipos.selectedOptions].map(o => o.textContent).join(', ') : 'Todos';
+        const linhas = rel.funcionarios.map(f => `<tr><td>${escaparHtml(f.nome)}</td><td>${escaparHtml(f.matricula)}</td><td class="qtd">${f.datas.length}</td><td class="qtd">${f.feriado}</td><td class="qtd">${f.compensacao}</td><td>${escaparHtml(datasFolgaTexto(f.datas))}</td></tr>`).join('');
+        const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de folgas</title><style>
+            body { font-family: Arial, Helvetica, sans-serif; color: #23332f; margin: 32px; }
+            h1 { color: #172f2a; font-size: 22px; margin: 0 0 4px; }
+            .marca { color: #285f55; font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
+            .sub { color: #64736f; font-size: 13px; margin: 0 0 18px; }
+            table { width: 100%; border-collapse: collapse; }
+            th { background: #285f55; color: #fff; font-size: 11px; text-transform: uppercase; letter-spacing: .5px; padding: 9px; text-align: left; }
+            td { padding: 8px 9px; border-bottom: 1px solid #e3e9e6; font-size: 12px; vertical-align: top; }
+            tbody tr:nth-child(even) { background: #f6f8f7; }
+            td.qtd { text-align: center; font-weight: 700; }
+            .rodape { margin-top: 16px; padding-top: 10px; border-top: 1px solid #dce5e1; color: #74817d; font-size: 10px; display: flex; justify-content: space-between; }
+            @page { size: A4 portrait; margin: 15mm; }
+            @media print { th { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+        </style></head><body>
+            <div class="marca">Brisa Transporte</div>
+            <h1>Relatório de folgas por funcionário</h1>
+            <p class="sub">Período de ${escaparHtml(formatarData(rel.inicio))} a ${escaparHtml(formatarData(rel.fim))} · ${rel.funcionarios.length} funcionário(s) · ${totalFolgas} folga(s) (feriado: ${totalFeriado} · comp.: ${totalComp})</p>
+            <p class="sub">Tipos: ${escaparHtml(tiposTexto)}</p>
+            <table><thead><tr><th>Funcionário</th><th>Matrícula</th><th>Qtd</th><th>Feriado</th><th>Comp.</th><th>Datas das folgas</th></tr></thead><tbody>${linhas}</tbody></table>
+            <div class="rodape"><span>Documento operacional · Brisa Transporte</span><span>Gerado em ${new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span></div>
+            <script>window.onload = () => window.print();<\/script>
+        </body></html>`;
+        const janela = window.open('', '_blank');
+        if (!janela) {
+            alert('Permita a abertura de janelas pop-up para gerar o PDF.');
+            return;
+        }
+        janela.document.open();
+        janela.document.write(html);
+        janela.document.close();
     }
 
     function iniciaisDoNome(nome) {
@@ -1365,6 +1618,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <span>Titular: ${escaparHtml(titular?.nome || 'Motorista não encontrado')} · Matrícula ${escaparHtml(titular?.matricula || '-')}</span>
                         ${escala.motorista_substituto_fixo_id ? `<div class="small text-muted">Substituto fixo nas folgas: ${escaparHtml(motoristaPorId.get(escala.motorista_substituto_fixo_id)?.nome || 'Motorista não encontrado')}</div>` : ''}
                         ${escala.local_base ? `<div class="small text-muted">Local-base: ${escaparHtml(escala.local_base)}</div>` : ''}
+                        ${(escala.hora_inicio_jornada || escala.hora_fim_jornada || jornadasTipoDiaCarregadas.some(j => j.escala_operacional_id === escala.id)) ? `<div class="small text-muted">Jornada: ${escaparHtml(textoJornadasEscala(escala))}</div>` : (escala.tipo_dia_operacao ? `<div class="small text-muted">Operação: ${escaparHtml(ROTULO_TIPO_DIA_OPERACAO[escala.tipo_dia_operacao] || '')}</div>` : '')}
                     </div></div>
                     <div class="d-flex align-items-center gap-2"><span class="escala-contagem">${viagens.length} ${viagens.length === 1 ? 'viagem' : 'viagens'}</span>
                         ${podeAlterar ? `<button class="btn btn-sm btn-outline-primary" type="button" data-acao-escala="editar-operacional" data-id="${escaparHtml(escala.id)}">Editar escala</button>` : ''}
@@ -1751,11 +2005,125 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (btnGerarPdfEscala) {
         btnGerarPdfEscala.addEventListener('click', gerarPdfEscala);
     }
+    if (btnPreviaRelatorioFolgas) {
+        btnPreviaRelatorioFolgas.addEventListener('click', previsualizarRelatorioFolgas);
+    }
+    if (btnGerarPdfRelatorioFolgas) {
+        btnGerarPdfRelatorioFolgas.addEventListener('click', gerarPdfRelatorioFolgas);
+    }
+    const modalRelatorioFolgasEl = document.getElementById('modalRelatorioFolgas');
+    if (modalRelatorioFolgasEl) {
+        modalRelatorioFolgasEl.addEventListener('show.bs.modal', () => {
+            if (!relatorioFolgaInicio.value && !relatorioFolgaFim.value) {
+                const { inicio, fim } = primeiroUltimoDiaMes();
+                relatorioFolgaInicio.value = inicio;
+                relatorioFolgaFim.value = fim;
+            }
+            preencherTiposFolgaRelatorio();
+        });
+    }
+
+    const modalGerarEscalasEl = document.getElementById('modalGerarEscalas');
+    if (modalGerarEscalasEl) {
+        modalGerarEscalasEl.addEventListener('show.bs.modal', () => {
+            const base = filtroData?.value || primeiroUltimoDiaMes().inicio;
+            if (gerarEscalasInicio && !gerarEscalasInicio.value) gerarEscalasInicio.value = base;
+            if (gerarEscalasFim && !gerarEscalasFim.value) gerarEscalasFim.value = base;
+            if (gerarEscalasAviso) {
+                const prontas = escalasOperacionaisCarregadas.filter(e => e.linha_id && e.tabela).length;
+                gerarEscalasAviso.textContent = `${prontas} de ${escalasOperacionaisCarregadas.length} escala(s) com linha e tabela configuradas.`;
+            }
+        });
+    }
+    if (btnConfirmarGerarEscalas) {
+        btnConfirmarGerarEscalas.addEventListener('click', async () => {
+            const inicio = gerarEscalasInicio?.value;
+            const fim = gerarEscalasFim?.value;
+            if (!inicio || !fim) { alert('Informe o período.'); return; }
+            if (inicio > fim) { alert('A data inicial não pode ser maior que a final.'); return; }
+            if (!window.confirm('As viagens do período serão apagadas e recriadas pela grade. Continuar?')) return;
+            btnConfirmarGerarEscalas.disabled = true;
+            btnConfirmarGerarEscalas.textContent = 'Gerando...';
+            const { data, error } = await window.supabaseClient.rpc('gerar_escalas_periodo', { p_inicio: inicio, p_fim: fim, p_escala_ids: null });
+            btnConfirmarGerarEscalas.disabled = false;
+            btnConfirmarGerarEscalas.textContent = 'Gerar escalas';
+            if (error) { alert('Erro ao gerar escalas: ' + error.message); return; }
+            const resumo = data || [];
+            const total = resumo.reduce((s, r) => s + Number(r.inseridas || 0), 0);
+            bootstrap.Modal.getInstance(modalGerarEscalasEl)?.hide();
+            if (filtroData) filtroData.value = inicio;
+            await carregarEscalas();
+            const linhas = resumo.map(r => `${r.codigo}: ${r.inseridas}`).join('\n');
+            alert(`${resumo.length} escala(s) processada(s), ${total} viagem(ns) gerada(s).\n\n${linhas}`);
+        });
+    }
 
     const botaoNovaEscalaOperacional = document.querySelector('[data-bs-target="#modalEscalaOperacional"]');
     if (botaoNovaEscalaOperacional) {
         botaoNovaEscalaOperacional.addEventListener('click', resetarFormularioEscalaOperacional);
     }
+
+    async function carregarCalendario() {
+        if (!calendarioLista) return;
+        if (calendarioTipo && !calendarioTipo.options.length) {
+            calendarioTipo.innerHTML = '<option value="1">Dias úteis</option><option value="2">Sábado</option><option value="3">Domingo / Feriado</option>';
+        }
+        calendarioLista.innerHTML = '<p class="text-muted small mb-0">Carregando...</p>';
+        const { data, error } = await window.supabaseClient
+            .from('calendario_operacional')
+            .select('data, tipo_dia_id, observacao')
+            .order('data', { ascending: false });
+        if (error) {
+            calendarioLista.innerHTML = `<p class="text-danger small mb-0">Não foi possível carregar: ${escaparHtml(error.message)}</p>`;
+            if (calendarioAviso) calendarioAviso.textContent = '';
+            return;
+        }
+        const registros = data || [];
+        if (calendarioAviso) calendarioAviso.textContent = `${registros.length} data(s) com tipo definido manualmente.`;
+        if (!registros.length) {
+            calendarioLista.innerHTML = '<p class="text-muted small mb-0">Nenhuma sobreposição cadastrada.</p>';
+            return;
+        }
+        calendarioLista.innerHTML = `<table class="table table-sm align-middle mb-0">
+            <thead><tr><th>Data</th><th>Tipo</th><th>Observação</th><th></th></tr></thead>
+            <tbody>${registros.map(r => `<tr><td>${escaparHtml(formatarData(r.data))}</td><td>${escaparHtml(TIPOS_DIA_GRADE[r.tipo_dia_id] || r.tipo_dia_id)}</td><td>${escaparHtml(r.observacao || '-')}</td><td class="text-end"><button class="btn btn-outline-danger btn-sm" type="button" data-remover-calendario="${escaparHtml(r.data)}">Remover</button></td></tr>`).join('')}</tbody>
+        </table>`;
+    }
+
+    async function salvarCalendario() {
+        if (!calendarioData?.value) { alert('Informe a data.'); return; }
+        const payload = {
+            data: calendarioData.value,
+            tipo_dia_id: Number(calendarioTipo?.value) || 1,
+            observacao: calendarioObs?.value.trim() || null,
+            user_id: usuarioLogado?.id
+        };
+        btnSalvarCalendario.disabled = true;
+        const { error } = await window.supabaseClient
+            .from('calendario_operacional')
+            .upsert(payload, { onConflict: 'data' });
+        btnSalvarCalendario.disabled = false;
+        if (error) { alert('Erro ao salvar: ' + error.message); return; }
+        calendarioObs.value = '';
+        await carregarCalendario();
+    }
+
+    if (calendarioLista) {
+        calendarioLista.addEventListener('click', async event => {
+            const botao = event.target.closest('[data-remover-calendario]');
+            if (!botao) return;
+            if (!window.confirm(`Remover o tipo definido para ${formatarData(botao.dataset.removerCalendario)}?`)) return;
+            const { error } = await window.supabaseClient
+                .from('calendario_operacional')
+                .delete()
+                .eq('data', botao.dataset.removerCalendario);
+            if (error) { alert('Erro ao remover: ' + error.message); return; }
+            await carregarCalendario();
+        });
+    }
+    if (btnSalvarCalendario) btnSalvarCalendario.addEventListener('click', salvarCalendario);
+    const modalCalendarioEl = document.getElementById('modalCalendario');
+    if (modalCalendarioEl) modalCalendarioEl.addEventListener('show.bs.modal', carregarCalendario);
 
     const botaoNovaEscala = document.querySelector('[data-bs-target="#modalEscala"]');
     if (botaoNovaEscala) {
@@ -1766,6 +2134,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     function tipoDiaPorData(dataIso) {
         const dia = new Date(`${dataIso}T00:00:00`).getDay();
         return dia === 0 ? 3 : (dia === 6 ? 2 : 1);
+    }
+
+    function textoJornadasEscala(escala) {
+        const rotulos = { 1: 'Úteis', 2: 'Sáb', 3: 'Dom/Fer' };
+        const linhas = (jornadasTipoDiaCarregadas || [])
+            .filter(j => j.escala_operacional_id === escala.id)
+            .sort((a, b) => Number(a.tipo_dia_id) - Number(b.tipo_dia_id))
+            .map(j => `${rotulos[j.tipo_dia_id] || j.tipo_dia_id} ${j.hora_inicio ? String(j.hora_inicio).slice(0, 5) : '--:--'}-${j.hora_fim ? String(j.hora_fim).slice(0, 5) : '--:--'}`);
+        if (linhas.length) return linhas.join(' · ');
+        if (escala.hora_inicio_jornada || escala.hora_fim_jornada) {
+            return `${escala.hora_inicio_jornada ? String(escala.hora_inicio_jornada).slice(0, 5) : '--:--'} às ${escala.hora_fim_jornada ? String(escala.hora_fim_jornada).slice(0, 5) : '--:--'}`;
+        }
+        return '';
     }
 
     let trechosGrade = [];
@@ -1806,7 +2187,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (tabelasDisponiveis.includes(Number(selecaoAtual))) gradeCarro.value = selecaoAtual;
         }
         const tabelaSelecionada = gradeCarro?.value ? Number(gradeCarro.value) : null;
-        trechosGrade = tabelaSelecionada === null ? todosTrechos : todosTrechos.filter(t => Number(t.tabela) === tabelaSelecionada);
+        let filtrados = tabelaSelecionada === null ? todosTrechos : todosTrechos.filter(t => Number(t.tabela) === tabelaSelecionada);
+        const escalaSel = escalasOperacionaisCarregadas.find(e => e.id === gradeEscalaOperacional?.value);
+        if (escalaSel) {
+            const tipoParaFiltro = Number(gradeTipoDia?.value) || tipoDia;
+            const janela = jornadasTipoDiaCarregadas.find(j => j.escala_operacional_id === escalaSel.id && Number(j.tipo_dia_id) === tipoParaFiltro);
+            const iniJan = janela?.hora_inicio || escalaSel.hora_inicio_jornada;
+            const fimJan = janela?.hora_fim || escalaSel.hora_fim_jornada;
+            if (iniJan || fimJan) {
+                const ini = iniJan || '00:00:00';
+                const fim = fimJan || '23:59:59';
+                filtrados = filtrados.filter(t => String(t.horario_saida) >= ini && String(t.horario_saida) <= fim);
+            }
+        }
+        trechosGrade = filtrados;
         if (!trechosGrade.length) {
             gradePreview.innerHTML = '<p class="text-muted small mb-0">Nenhum trecho encontrado para essa combinação.</p>';
             if (btnConfirmarGrade) btnConfirmarGrade.disabled = true;
@@ -1821,7 +2215,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (gradeTipoDia && gradeData.value) gradeTipoDia.value = String(tipoDiaPorData(gradeData.value));
         carregarTrechosGrade();
     });
-    if (gradeTipoDia) gradeTipoDia.addEventListener('change', carregarTrechosGrade);
+    if (gradeTipoDia) gradeTipoDia.addEventListener('change', () => { carregarEscalasOperacionais(); carregarTrechosGrade(); });
     if (gradeCarro) gradeCarro.addEventListener('change', carregarTrechosGrade);
 
     const botaoCarregarGrade = document.querySelector('[data-bs-target="#modalCarregarGrade"]');

@@ -1,7 +1,9 @@
 -- Consulta publica da escala por CPF (papel anon). Requer GRANT TO anon.
+-- DROP obrigatorio: a funcao passou a retornar jornada_inicio/jornada_fim (OUT parameters mudaram).
+DROP FUNCTION IF EXISTS public.escalas_motorista_por_cpf(text, date, date);
 
 CREATE OR REPLACE FUNCTION public.escalas_motorista_por_cpf(p_cpf text, p_data_inicio date DEFAULT CURRENT_DATE, p_data_fim date DEFAULT NULL::date)
- RETURNS TABLE(id uuid, data_escala date, linha_nome character varying, hora_inicio time without time zone, hora_fim time without time zone, numero_ordem text, modelo text, local_inicio text, local_final text, codigo_escala text, em_substituicao boolean, tipo_registro text, local_base text, escala_em_branco boolean, funcionario_nome text)
+ RETURNS TABLE(id uuid, data_escala date, linha_nome character varying, hora_inicio time without time zone, hora_fim time without time zone, numero_ordem text, modelo text, local_inicio text, local_final text, codigo_escala text, em_substituicao boolean, tipo_registro text, local_base text, escala_em_branco boolean, funcionario_nome text, jornada_inicio time without time zone, jornada_fim time without time zone)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
@@ -30,7 +32,8 @@ BEGIN
         e.id, e.data_escala, l.nome, e.hora_inicio, e.hora_fim, c.numero_ordem,
         c.modelo, e.local_inicio, e.local_final, eo.codigo,
         coalesce(e.motorista_substituto_id, s.motorista_substituto_id) IS NOT NULL,
-        'viagem'::text, eo.local_base, e.escala_em_branco, v_nome
+        'viagem'::text, eo.local_base, e.escala_em_branco, v_nome,
+        eo.hora_inicio_jornada, eo.hora_fim_jornada
     FROM public.escalas_trabalho e
     LEFT JOIN public.linhas l ON l.id = e.linha_id
     LEFT JOIN public.carros c ON c.id = e.carro_id
@@ -47,7 +50,8 @@ BEGIN
     SELECT
         eo.id, dia.data::date, NULL::character varying, NULL::time without time zone,
         NULL::time without time zone, NULL::text, NULL::text, NULL::text, NULL::text,
-        eo.codigo, false, 'folga'::text, eo.local_base, false, v_nome
+        eo.codigo, false, 'folga'::text, eo.local_base, false, v_nome,
+        eo.hora_inicio_jornada, eo.hora_fim_jornada
     FROM public.escalas_operacionais eo
     CROSS JOIN LATERAL generate_series(
         GREATEST(coalesce(p_data_inicio, CURRENT_DATE), eo.inicio_vigencia)::timestamp,

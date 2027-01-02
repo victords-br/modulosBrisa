@@ -111,12 +111,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <div>
                         <div class="motorista-folga-titulo">Folga</div>
                         <div class="motorista-folga-desc">Dia de descanso</div>
-                        <div class="motorista-detalhe">${folga.codigo_escala ? `Escala ${escapeHtml(folga.codigo_escala)}` : ''}${folga.local_base ? `${folga.codigo_escala ? ' · ' : ''}Local-base: ${escapeHtml(folga.local_base)}` : ''}</div>
+                        <div class="motorista-detalhe">${folga.codigo_escala ? `Escala ${escapeHtml(folga.codigo_escala)}` : ''}${folga.local_base ? `${folga.codigo_escala ? ' · ' : ''}Local-base: ${escapeHtml(folga.local_base)}` : ''}${(folga.jornada_inicio || folga.jornada_fim) ? `${(folga.codigo_escala || folga.local_base) ? ' · ' : ''}Jornada da escala: ${escapeHtml(horaCurta(folga.jornada_inicio) || '--:--')} às ${escapeHtml(horaCurta(folga.jornada_fim) || '--:--')}` : ''}</div>
                     </div>
                 </article>`;
             } else {
-                const primeira = horaCurta(viagens[0].hora_inicio) || '--:--';
-                const ultima = horaCurta(viagens[viagens.length - 1].hora_fim) || '--:--';
+                const jornadaIni = horaCurta(viagens[0].jornada_inicio);
+                const jornadaFim = horaCurta(viagens[0].jornada_fim);
+                const primeira = jornadaIni || horaCurta(viagens[0].hora_inicio) || '--:--';
+                const ultima = jornadaFim || horaCurta(viagens[viagens.length - 1].hora_fim) || '--:--';
                 const codigo = (viagens.find(v => v.codigo_escala) || {}).codigo_escala || '';
                 const numerosLinha = [...new Set(viagens
                     .map(v => (String(v.linha_nome || '').match(/^\d+/) || [])[0])
@@ -136,6 +138,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <div>
                             <div class="motorista-linha">${numerosLinha.length ? `Linhas ${escapeHtml(numerosLinha.join(', '))}` : 'Linha não informada'}</div>
                             <div class="motorista-detalhe">${codigo ? `Escala ${escapeHtml(codigo)} · ` : ''}${viagens.length} ${viagens.length === 1 ? 'viagem' : 'viagens'}</div>
+                            ${(jornadaIni || jornadaFim) ? `<div class="motorista-jornada">Jornada da escala: ${jornadaIni || '--:--'} às ${jornadaFim || '--:--'}</div>` : ''}
                         </div>
                         <span class="motorista-chevron" aria-hidden="true"></span>
                     </button>

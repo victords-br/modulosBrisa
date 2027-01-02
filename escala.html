@@ -57,6 +57,9 @@
                     </div><div class="d-flex flex-wrap gap-2">
                         <button class="btn btn-outline-success" id="btnGerarPdfEscala" type="button">Gerar PDF</button>
                         <button class="btn btn-outline-secondary" id="btnMotoristasLivres" type="button">Motoristas sem escala</button>
+                        <button class="btn btn-outline-success" id="btnRelatorioFolgas" data-bs-toggle="modal" data-bs-target="#modalRelatorioFolgas" type="button">Relatorio de folgas</button>
+                        <button class="btn btn-outline-primary" id="btnGerarEscalasPeriodo" data-bs-toggle="modal" data-bs-target="#modalGerarEscalas" type="button">Gerar escalas do periodo</button>
+                        <button class="btn btn-outline-primary" id="btnCalendarioOperacional" data-bs-toggle="modal" data-bs-target="#modalCalendario" type="button">Calendario operacional</button>
                         <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalCarregarGrade" type="button">Carregar grade</button>
                         <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalReplicarEscala" type="button">Replicar dia</button>
                         <button class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#modalEscalaOperacional" type="button">Nova escala por código</button>
@@ -116,27 +119,46 @@
         </div>
     </div>
     <div class="modal fade" id="modalEscalaOperacional" tabindex="-1" aria-labelledby="tituloModalEscalaOperacional" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered">
-            <div class="modal-content">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content escala-modal">
                 <form id="formEscalaOperacional">
                     <input id="escalaOperacionalIdEdicao" type="hidden">
-                    <div class="modal-header text-white bg-dark">
+                    <div class="modal-header text-white escala-modal-header">
                         <h5 class="modal-title" id="tituloModalEscalaOperacional">Nova escala operacional</h5>
                         <button class="btn-close btn-close-white" type="button" data-bs-dismiss="modal" aria-label="Fechar"></button>
                     </div>
-                    <div class="modal-body">
-                        <p class="small text-muted">A escala identifica o motorista titular e reúne viagens de qualquer linha. O mesmo titular não pode ter códigos com vigências sobrepostas. O código segue o formato 0022.01 ou 0022.01A.</p>
+                    <div class="modal-body escala-modal-body">
+                        <p class="small escala-modal-intro mb-3">A escala identifica o motorista titular e reúne viagens de qualquer linha. O mesmo titular não pode ter códigos com vigências sobrepostas. O código segue o formato 0022.01 ou 0022.01A.</p>
+                        <div class="escala-secao mb-3">
                         <div class="row g-3">
                             <div class="col-md-4"><label class="form-label fw-semibold" for="codigoEscalaOperacional">Código</label><input class="form-control" id="codigoEscalaOperacional" type="text" maxlength="10" placeholder="0022.01" pattern="[0-9]{4}\.[0-9]{2}[A-Z]?" required></div>
                             <div class="col-md-8"><label class="form-label fw-semibold" for="motoristaTitularEscala">Motorista titular <span class="text-muted fw-normal">(opcional)</span></label><select class="form-select" id="motoristaTitularEscala"><option value="">Sem titular (escala em branco)</option></select><div class="form-text">Sem titular, a escala é apenas um código reservado e não aceita viagens até que um titular seja definido.</div></div>
                             <div class="col-md-6"><label class="form-label fw-semibold" for="motoristaSubstitutoFixoEscala">Substituto fixo nos dias de folga <span class="text-muted fw-normal">(opcional)</span></label><select class="form-select" id="motoristaSubstitutoFixoEscala"><option value="">Sem substituto fixo</option></select><div class="form-text">Use só quando a escala NÃO tiver revezamento. Se houver escala substituta no dia, o revezamento tem prioridade e este campo é ignorado.</div></div>
                             <div class="col-md-6" id="campoRegraFolgaEscala"><label class="form-label fw-semibold" for="regraFolgaEscala">Regra de folga</label><select class="form-select" id="regraFolgaEscala"><option value="">Sem regra automática</option></select></div>
+                            <div class="col-md-4"><label class="form-label fw-semibold" for="linhaPadraoEscala">Linha padrão</label><select class="form-select" id="linhaPadraoEscala"><option value="">Selecione a linha...</option></select><div class="form-text">Linha usada para gerar as viagens.</div></div>
+                            <div class="col-md-2"><label class="form-label fw-semibold" for="tabelaPadraoEscala">Tabela</label><input class="form-control" id="tabelaPadraoEscala" type="number" min="1" step="1" placeholder="1"></div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold mb-1">Jornada por tipo de dia</label>
+                                <div class="form-text mb-2">Início e fim (saída das viagens) de cada tipo. Deixe um tipo em branco para a escala NÃO rodar naquele dia (o motorista fica pendente de escalação).</div>
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-12 col-md-3"><span class="fw-semibold small">Dias úteis</span></div>
+                                    <div class="col-6 col-md-4"><input class="form-control" id="jornadaUtilInicio" type="time" aria-label="Úteis início"></div>
+                                    <div class="col-6 col-md-4"><input class="form-control" id="jornadaUtilFim" type="time" aria-label="Úteis fim"></div>
+                                    <div class="col-12 col-md-3"><span class="fw-semibold small">Sábado</span></div>
+                                    <div class="col-6 col-md-4"><input class="form-control" id="jornadaSabInicio" type="time" aria-label="Sábado início"></div>
+                                    <div class="col-6 col-md-4"><input class="form-control" id="jornadaSabFim" type="time" aria-label="Sábado fim"></div>
+                                    <div class="col-12 col-md-3"><span class="fw-semibold small">Domingo / Feriado</span></div>
+                                    <div class="col-6 col-md-4"><input class="form-control" id="jornadaDomInicio" type="time" aria-label="Domingo/Feriado início"></div>
+                                    <div class="col-6 col-md-4"><input class="form-control" id="jornadaDomFim" type="time" aria-label="Domingo/Feriado fim"></div>
+                                </div>
+                            </div>
                             <div class="col-md-3"><label class="form-label fw-semibold" for="inicioVigenciaEscala">Início da vigência</label><input class="form-control" id="inicioVigenciaEscala" type="date" required></div>
                             <div class="col-md-3"><label class="form-label fw-semibold" for="fimVigenciaEscala">Fim da vigência</label><input class="form-control" id="fimVigenciaEscala" type="date"></div>
                             <div class="col-md-6"><label class="form-label fw-semibold" for="localBaseEscala">Local-base das folgas</label><input class="form-control" id="localBaseEscala" type="text" maxlength="120" placeholder="Ex.: Garagem Central"><div class="form-text">As folgas do dia serão agrupadas por este local.</div></div>
                             <div class="col-md-6"><label class="form-label fw-semibold" for="observacaoEscala">Observação</label><textarea class="form-control" id="observacaoEscala" rows="2"></textarea></div>
                         </div>
-                        <div class="mt-4 pt-3 border-top">
+                        </div>
+                        <div class="escala-secao mb-3">
                             <div class="d-flex align-items-center gap-2 mb-2"><span class="badge text-bg-secondary">Folga 5x2</span><span class="small text-muted">Configure o grupo de folga desta escala. Sem grupo, vale a regra automática (ciclo).</span></div>
                             <div class="row g-3">
                                 <div class="col-md-6"><label class="form-label fw-semibold" for="grupoFolgaEscala">Grupo de folga</label><select class="form-select" id="grupoFolgaEscala"><option value="">Usar regra automática (ciclo)</option><option value="dom_dia">Domingo + dia fixo (verde)</option><option value="sab_dom">Sábado + domingo (vermelho)</option><option value="sab_dia">Sábado + dia fixo (azul)</option><option value="revezamento">Revezamento 3x3 (amarelo)</option></select></div>
@@ -146,7 +168,7 @@
                                 <div class="col-md-4 d-none" data-grupo-campo="vigencia"><label class="form-label fw-semibold" for="vigenciaGrupoEscala">Vigência do grupo</label><input class="form-control" id="vigenciaGrupoEscala" type="date"><div class="form-text">A partir de quando vale.</div></div>
                             </div>
                         </div>
-                        <div class="mt-4 pt-3 border-top">
+                        <div class="escala-secao">
                             <div class="d-flex align-items-center gap-2 mb-2"><span class="badge text-bg-secondary">Revezamento de folgas</span><span class="small text-muted">Escolha, por dia da semana, a escala que cobre a folga (usa o titular dela). Deixe em branco os dias sem revezamento.</span></div>
                             <div class="row g-3">
                                 <div class="col-md-3"><label class="form-label fw-semibold" for="revezDia0">Domingo</label><select class="form-select" id="revezDia0" data-revez-dia="0"><option value="">-</option></select></div>
@@ -250,9 +272,78 @@
             </div>
         </div>
     </div>
+    <div class="modal fade" id="modalRelatorioFolgas" tabindex="-1" aria-labelledby="tituloModalRelatorioFolgas" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header text-white bg-dark">
+                    <h5 class="modal-title" id="tituloModalRelatorioFolgas">Relatorio de folgas por periodo</h5>
+                    <button class="btn-close btn-close-white" data-bs-dismiss="modal" type="button" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-4"><label class="form-label fw-semibold" for="relatorioFolgaInicio">De</label><input class="form-control" id="relatorioFolgaInicio" type="date"></div>
+                        <div class="col-md-4"><label class="form-label fw-semibold" for="relatorioFolgaFim">Ate</label><input class="form-control" id="relatorioFolgaFim" type="date"></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold" for="relatorioFolgaTipos">Tipos de folga</label><select class="form-select" id="relatorioFolgaTipos" multiple size="4"></select><div class="form-text">Segure Ctrl para marcar varios. Vazio = todos.</div></div>
+                        <div class="col-md-6 d-flex align-items-end"><button class="btn btn-outline-secondary w-100" id="btnPreviaRelatorioFolgas" type="button">Pre-visualizar</button></div>
+                    </div>
+                    <p class="small text-muted mt-2 mb-2" id="relatorioFolgasAviso"></p>
+                    <div id="relatorioFolgasPrevia" class="border rounded p-2" style="max-height: 320px; overflow:auto;"><p class="text-muted small mb-0">Escolha o periodo e clique em Pre-visualizar.</p></div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Cancelar</button>
+                    <button class="btn btn-primary-custom" id="btnGerarPdfRelatorioFolgas" type="button" disabled>Gerar PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modalGerarEscalas" tabindex="-1" aria-labelledby="tituloModalGerarEscalas" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header text-white bg-dark">
+                    <h5 class="modal-title" id="tituloModalGerarEscalas">Gerar escalas do periodo</h5>
+                    <button class="btn-close btn-close-white" data-bs-dismiss="modal" type="button" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">Gera as viagens de cada escala usando a linha e a tabela configuradas. O tipo de dia (util, sabado, domingo ou feriado) decide qual grade e usada. As folgas, revezamentos e substitutos sao aplicados automaticamente.</p>
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label fw-semibold" for="gerarEscalasInicio">De</label><input class="form-control" id="gerarEscalasInicio" type="date"></div>
+                        <div class="col-md-6"><label class="form-label fw-semibold" for="gerarEscalasFim">Ate</label><input class="form-control" id="gerarEscalasFim" type="date"></div>
+                    </div>
+                    <p class="small text-danger mt-3 mb-0">Atencao: as viagens ja existentes no periodo serao apagadas e recriadas pela grade.</p>
+                    <p class="small text-muted mt-2 mb-0" id="gerarEscalasAviso"></p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Cancelar</button>
+                    <button class="btn btn-primary-custom" id="btnConfirmarGerarEscalas" type="button">Gerar escalas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal fade" id="modalCalendario" tabindex="-1" aria-labelledby="tituloModalCalendario" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header text-white bg-dark">
+                    <h5 class="modal-title" id="tituloModalCalendario">Calendario operacional</h5>
+                    <button class="btn-close btn-close-white" data-bs-dismiss="modal" type="button" aria-label="Fechar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-muted">Sem registro, o tipo de dia e deduzido: sabado = Sabado, domingo e feriado = Domingo/Feriado, demais = Uteis. Use abaixo para sobrepor uma data (ex.: um sabado que opera como util).</p>
+                    <div class="row g-3 align-items-end">
+                        <div class="col-md-3"><label class="form-label fw-semibold" for="calendarioData">Data</label><input class="form-control" id="calendarioData" type="date"></div>
+                        <div class="col-md-3"><label class="form-label fw-semibold" for="calendarioTipo">Tipo de dia</label><select class="form-select" id="calendarioTipo"></select></div>
+                        <div class="col-md-4"><label class="form-label fw-semibold" for="calendarioObs">Observacao</label><input class="form-control" id="calendarioObs" type="text" maxlength="120"></div>
+                        <div class="col-md-2 d-grid"><button class="btn btn-primary-custom" id="btnSalvarCalendario" type="button">Salvar</button></div>
+                    </div>
+                    <p class="small text-muted mt-2 mb-2" id="calendarioAviso"></p>
+                    <div id="calendarioLista" class="border rounded p-2" style="max-height: 300px; overflow:auto;"><p class="text-muted small mb-0">Carregando...</p></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal" type="button">Fechar</button></div>
+            </div>
+        </div>
+    </div>
     <script src="assets/js/supabaseClient.js"></script>
     <script src="assets/js/accessControl.js"></script>
-    <script src="assets/js/escala.js?v=20270101"></script>
+    <script src="assets/js/escala.js?v=20270102"></script>
     <script src="assets/bootstrap/js/bootstrap.min.js"></script>
 </body>
 
